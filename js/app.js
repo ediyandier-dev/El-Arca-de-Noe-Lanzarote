@@ -37,7 +37,7 @@ function texto() {
   $('#o-nombre').textContent = n || (a === 'otro animal' ? 'Tu animal' : `Tu ${a}`);
   $('#o-motivo').textContent = cap(m);
   const quien = a === 'otro animal' ? 'mi animal' : `mi ${a}`;
-  const t = `Hola, escribo por ${quien}${n ? `, ${n}` : ''}. ${m === 'peluquería' ? 'Quería pedir cita de peluquería. ¿Qué hueco tenéis?' : `Busco ${m}. ¿Me ayudáis?`}`;
+  const t = `Hola, escribo por ${quien}${n ? `, ${n}` : ''}. Busco ${m}. ¿Me ayudáis?`;
   $('#mensaje').textContent = t; return t;
 }
 pase.addEventListener('input', texto); texto();

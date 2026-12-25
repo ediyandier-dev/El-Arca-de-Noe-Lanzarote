@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pedir cita de peluquería (prototipo) | El Arca de Noé Lanzarote</title>
+<meta name="robots" content="noindex"><meta name="theme-color" content="#23531c">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/styles.css"><link rel="stylesheet" href="css/tienda.css"><link rel="stylesheet" href="css/gestion.css"><link rel="stylesheet" href="css/cita.css">
+</head>
+<body class="tienda cita">
+<a class="skip" href="#reserva">Saltar a la reserva</a>
+<p class="demo"><b>Prototipo.</b> Esta reserva no llega a la tienda. Servicios y precios de ejemplo.</p>
+<header class="barra baja"><a class="marca" href="./" aria-label="El Arca de Noé Lanzarote, volver a la web"><img src="img/logo.jpg" width="52" height="52" alt=""><span>El Arca de Noé</span></a><a class="volver" href="./">Volver a la web</a></header>
+<main>
+<div class="cabecera"><h1 id="tit" tabindex="-1">Pide cita</h1><p id="sub">Peluquería para perros y gatos en Arrecife. Eliges día y hora, y listo.</p></div>
+<form id="reserva" class="reserva">
+  <div class="pasos-c">
+    <fieldset><legend>¿A quién traes?</legend><div class="chips" id="especie"><label><input type="radio" name="especie" value="Perro" checked><span>Perro</span></label><label><input type="radio" name="especie" value="Gato"><span>Gato</span></label></div></fieldset>
+    <fieldset id="caja-tam"><legend>¿Cómo es de grande?</legend><div class="chips"><label><input type="radio" name="tam" value="0" checked><span>Pequeño, hasta 10 kg</span></label><label><input type="radio" name="tam" value="1"><span>Mediano, de 10 a 25 kg</span></label><label><input type="radio" name="tam" value="2"><span>Grande, más de 25 kg</span></label></div></fieldset>
+    <fieldset><legend>¿Qué le hacemos?</legend><div class="servicios" id="servicios"></div></fieldset>
+    <fieldset><legend>¿Qué día?</legend><div class="dias" id="dias"></div><button type="button" class="btn btn-linea btn-sm" id="mas-dias">Ver más días</button></fieldset>
+    <fieldset><legend>¿A qué hora?</legend><div id="horas" aria-live="polite"></div></fieldset>
+    <fieldset class="datos-c"><legend>Tus datos</legend><p>En la demo, usa datos inventados.</p>
+      <label>Tu nombre<input name="nombre" required maxlength="80" autocomplete="off"></label><label>Tu teléfono<input name="telefono" type="tel" required maxlength="20" autocomplete="off"></label>
+      <label><span id="l-masc">¿Cómo se llama?</span><input name="mascota" required maxlength="40" autocomplete="off" list="mascotas"><datalist id="mascotas"></datalist></label><label>Raza (opcional)<input name="raza" maxlength="60" autocomplete="off"></label>
+      <label class="ancho">¿Algo que debamos saber? (opcional)<textarea name="texto" rows="2" maxlength="300" placeholder="Le asusta el secador, tiene nudos…"></textarea></label>
+      <label class="check"><input type="checkbox" name="permiso" required>Doy permiso para que la tienda guarde estos datos y las citas</label></fieldset>
+  </div>
+  <aside class="resumen-c"><h2>Tu cita</h2><dl><div><dt>Servicio</dt><dd id="s-serv"></dd></div><div><dt>Cuándo</dt><dd id="s-cuando"></dd></div><div><dt>Dura unos</dt><dd id="s-dura"></dd></div><div><dt>Precio de ejemplo</dt><dd id="s-precio"></dd></div></dl><p class="error" id="error" role="alert"></p><button class="btn">Reservar</button><p>Se paga en la tienda, al recogerlo.</p></aside>
+</form>
+<section class="hecha" id="hecha" hidden><div class="ticket"><h2 id="h-que"></h2><p id="h-cuando"></p><p>Calle Elguinaguaria, 7, Arrecife</p></div><p>Así vería la confirmación tu cliente. No se ha enviado a la tienda.</p><div class="acciones"><button class="btn" id="calendario">Añadir a mi calendario</button><a class="btn btn-linea" id="h-ir" href="gestion.html#agenda">Ver cómo llega a la gestión</a><button class="btn btn-linea" id="anular">Cancelar la cita</button></div></section>
+</main>
+<footer class="pie-t"><p>Todas las citas, online. A cualquier hora.</p><p>Calle Elguinaguaria, 7, Arrecife.</p></footer>
+<script src="js/productos.js" defer></script><script src="js/fichas.js" defer></script><script src="js/cita.js" defer></script>
+</body></html>

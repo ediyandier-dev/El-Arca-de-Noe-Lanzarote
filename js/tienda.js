@@ -90,7 +90,7 @@ $$('[data-cerrar]').forEach(b => b.onclick = () => b.closest('dialog').close());
 $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 /* Próximos días de apertura */
 const hoy = new Date(); let ops = '';
-for (let i = 1, n = 0; n < 5; i++) { const d = new Date(hoy); d.setDate(hoy.getDate() + i); if (!d.getDay()) continue; n++; const t = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); ops += `<option data-s="${+(d.getDay() === 6)}">${t[0].toUpperCase() + t.slice(1)}</option>`; }
+for (let i = 1, n = 0; n < 5; i++) { const d = new Date(hoy); d.setDate(hoy.getDate() + i); if (!Fichas.jornada(Fichas.dia(i))) continue; n++; const t = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); ops += `<option data-s="${+(d.getDay() === 6)}">${t[0].toUpperCase() + t.slice(1)}</option>`; }
 $('#dia').innerHTML = ops;
 const horas = () => $('#hora').innerHTML = ['Por la mañana, de 9:00 a 14:00', ...($('#dia').selectedOptions[0].dataset.s === '1' ? [] : ['Por la tarde, de 14:00 a 20:30'])].map(h => `<option>${h}</option>`).join('');
 $('#dia').onchange = horas; horas();

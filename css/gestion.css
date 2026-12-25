@@ -27,3 +27,6 @@
 .foto-f{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.foto-f .foto-m{width:96px;height:96px}.foto-f label{position:relative}.foto-f label:focus-within{outline:3px solid var(--mar);outline-offset:3px}
 .lista li button{display:flex;align-items:center;gap:12px}.lista li .cara{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:12px;overflow:hidden;background:#cfe3a8}.quien{min-width:0}
 @media print{.foto-t{display:none}}
+/* Agenda */
+.dia-a{margin-top:36px}.dia-a small{font:600 1rem var(--texto);letter-spacing:0;color:#a32512}.con-cara{display:flex;gap:14px;min-width:0;overflow-wrap:anywhere}.con-cara .cara{display:grid;place-items:center;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;background:#cfe3a8}
+@media(max-width:560px){.vistas{gap:6px}.vistas button{padding:8px 11px}.vistas span{margin-left:3px;min-width:22px;padding:0 5px}}

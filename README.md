@@ -17,3 +17,7 @@ Pendiente de confirmar con la tienda: horario, teléfono, dirección, año de in
 `gestion.html`: fichas (con foto) de cliente y mascota, historial y avisos. Los pedidos de `tienda.html` crean o completan la ficha según el teléfono.
 
 Los datos se guardan solo en el navegador (`js/fichas.js`). No usar con clientes reales: antes hace falta una base de datos con acceso por usuario y cumplir el RGPD.
+
+## Cita online (prototipo)
+
+`cita.html`: reserva de peluquería con horas libres. Los servicios, duraciones, precios, festivos y horario se cambian en `window.AGENDA`, al principio de `js/fichas.js`. Las citas aparecen en la agenda de `gestion.html`. No llegan a la tienda: se guardan solo en el navegador.
