@@ -30,7 +30,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.cont
 const baja = () => $('.barra').classList.toggle('baja', scrollY > innerHeight * .75);
 addEventListener('scroll', baja, { passive: true }); baja();
 
-/* Tarjeta de embarque */
+/* Mensaje para la tienda */
 const pase = $('#pase'), cap = s => s[0].toUpperCase() + s.slice(1);
 function texto() {
   const d = new FormData(pase), n = d.get('nombre').trim(), a = d.get('animal'), m = d.get('motivo');

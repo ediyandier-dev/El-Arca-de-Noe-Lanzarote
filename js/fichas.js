@@ -70,10 +70,13 @@ function alta({ nombre, telefono, mascota, especie, raza = '', alergias = '' }, 
   else { if (raza && !m.raza) m.raza = raza; if (alergias && !m.alergias) m.alergias = alergias; }
   return { c, m, nueva };
 }
+/* Devuelve { falta } sin guardar nada si alguna línea ya no tiene stock */
 function pedido({ lineas, recogida, ...d }) {
+  const falta = window.Stock.falta(lineas); if (falta.length) return { falta };
+  datos = null;
   const { c, m, nueva } = alta(d, 'la tienda online');
-  c.historial.push({ id: id(), fecha: dia(0), tipo: 'Compra', mascota: m.id, texto: `Tienda online. Recogida: ${recogida}`, lineas, importe: lineas.reduce((s, x) => s + x.n * x.precio, 0) });
-  guardar(); return { cliente: c.id, nueva };
+  c.historial.push({ id: id(), fecha: dia(0), tipo: 'Compra', mascota: m.id, texto: `Tienda online. Recogida: ${recogida}`, stock: true, lineas, importe: lineas.reduce((s, x) => s + x.n * x.precio, 0) });
+  guardar(); window.Stock.mueve(lineas, -1, 'Pedido online'); return { cliente: c.id, nueva };
 }
 /* Reserva de peluquería: vuelve a mirar que la hora siga libre */
 function reserva({ fecha, inicio, min, servicio, precio, texto, ...d }) {

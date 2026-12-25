@@ -12,7 +12,7 @@
 <p class="demo"><b>Prototipo.</b> Las fichas se guardan solo en este navegador. No metas datos de clientes reales.</p>
 <header class="barra baja"><a class="marca" href="./" aria-label="El Arca de Noé Lanzarote, volver a la web"><img src="img/logo.jpg" width="52" height="52" alt=""><span>Gestión</span></a><a class="volver" href="tienda.html">Tienda</a><button class="btn btn-sm" id="nuevo">Nueva ficha</button></header>
 <main>
-<div class="vistas" role="group" aria-label="Vista"><button data-vista="fichas" aria-pressed="true">Fichas</button><button data-vista="agenda" aria-pressed="false">Agenda <span id="n-citas"></span></button><button data-vista="avisos" aria-pressed="false">Avisos <span id="n-avisos"></span></button></div>
+<div class="vistas" role="group" aria-label="Vista"><button data-vista="fichas" aria-pressed="true">Fichas</button><button data-vista="agenda" aria-pressed="false">Agenda <span id="n-citas"></span></button><button data-vista="avisos" aria-pressed="false">Avisos <span id="n-avisos"></span></button><button data-vista="stock" aria-pressed="false">Stock <span id="n-stock"></span></button></div>
 <div class="panel-g" id="v-fichas">
   <aside class="lista"><label><span class="oculto">Buscar cliente o mascota</span><input type="search" id="buscar" placeholder="Cliente, mascota o teléfono" autocomplete="off"></label><p id="n-fichas" role="status"></p><ul id="clientes"></ul>
   <details class="datos"><summary>Copia de los datos</summary><div><button class="btn btn-linea btn-sm" id="csv">Descargar para Excel</button><button class="btn btn-linea btn-sm" id="copia">Descargar copia completa</button><label class="btn btn-linea btn-sm">Recuperar una copia<input type="file" id="importar" accept="application/json,.json" class="oculto"></label><button class="btn btn-linea btn-sm" id="reiniciar">Volver a los ejemplos</button></div></details></aside>
@@ -20,8 +20,11 @@
 </div>
 <section class="avisos" id="v-agenda" hidden><div class="f-cab"><h1>Agenda de peluquería</h1><a class="btn btn-sm" href="cita.html">Nueva cita</a></div><div id="l-agenda"></div></section>
 <section class="avisos" id="v-avisos" hidden><h1>Qué toca estos días</h1><p>Citas, vacunas, cumpleaños y clientes a los que se les acaba la comida, según lo que suelen comprar.</p><ul id="l-avisos"></ul></section>
+<section class="avisos" id="v-stock" hidden><div class="f-cab"><h1>Stock</h1><div class="acciones"><button class="btn btn-sm" id="s-lista">Copiar lista para el proveedor</button><button class="btn btn-linea btn-sm" id="s-csv">Descargar para Excel</button></div></div><p>Cada pedido de la tienda online resta solo. Lo que vendes en el mostrador resta al apuntar la compra en la ficha.</p><dl class="fila grande" id="s-resumen"></dl>
+<div class="h-filtros s-filtros"><label><span class="oculto">Buscar producto</span><input type="search" id="s-buscar" placeholder="Busca un producto" autocomplete="off"></label><label><span class="oculto">Qué ver</span><select id="s-ver"><option value="">Todo</option><option value="reponer">Por reponer</option><option value="agotado">Agotado</option></select></label></div>
+<ul id="l-stock"></ul><details class="datos"><summary>Últimos movimientos</summary><ul class="simple" id="l-mov"></ul></details></section>
 </main>
 <p class="dicho" id="dicho" role="status"></p>
 <dialog class="formu" id="dlg" aria-labelledby="d-tit"><form id="d-form"><div class="c-cab"><h2 id="d-tit"></h2><button type="button" class="x" id="d-x">Cerrar</button></div><div id="d-campos"></div><p class="error" id="d-error" role="alert"></p><div class="acciones"><button class="btn">Guardar</button><button type="button" class="btn btn-linea" id="d-borrar">Borrar</button></div></form></dialog>
-<script src="js/productos.js" defer></script><script src="js/fichas.js" defer></script><script src="js/gestion.js" defer></script>
+<script src="js/productos.js" defer></script><script src="js/stock.js" defer></script><script src="js/fichas.js" defer></script><script src="js/gestion.js" defer></script>
 </body></html>

@@ -18,6 +18,10 @@ Pendiente de confirmar con la tienda: horario, teléfono, dirección, año de in
 
 Los datos se guardan solo en el navegador (`js/fichas.js`). No usar con clientes reales: antes hace falta una base de datos con acceso por usuario y cumplir el RGPD.
 
+## Stock (prototipo)
+
+Pestaña Stock de `gestion.html` (`js/stock.js`). Se cuenta por formato: los pedidos online y las compras apuntadas en una ficha restan, y borrar una compra devuelve las unidades. Las cantidades iniciales y el mínimo de aviso están en `stock` dentro de `js/productos.js`, y son inventadas.
+
 ## Cita online (prototipo)
 
 `cita.html`: reserva de peluquería con horas libres. Los servicios, duraciones, precios, festivos y horario se cambian en `window.AGENDA`, al principio de `js/fichas.js`. Las citas aparecen en la agenda de `gestion.html`. No llegan a la tienda: se guardan solo en el navegador.

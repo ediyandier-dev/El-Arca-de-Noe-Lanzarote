@@ -149,19 +149,19 @@
 </section>
 
 <section class="embarque" id="embarque" aria-labelledby="t-emb">
-  <div class="cab"><h2 id="t-emb">Saca tu tarjeta de embarque</h2><p>Tres toques y tienes el mensaje escrito. Nos lo mandas o nos lo cuentas por teléfono.</p></div>
+  <div class="cab"><h2 id="t-emb">Pregúntanos por lo que buscas</h2><p>Dinos qué animal tienes y qué necesita. Te escribimos el mensaje y tú solo lo envías a la tienda.</p></div>
   <form class="pase" id="pase">
     <div class="pase-izq">
-      <fieldset><legend>¿Quién viaja?</legend><div class="chips">
+      <fieldset><legend>¿Qué animal tienes?</legend><div class="chips">
         <label><input type="radio" name="animal" value="perro" checked><span>Perro</span></label><label><input type="radio" name="animal" value="gato"><span>Gato</span></label><label><input type="radio" name="animal" value="otro animal"><span>Otro</span></label></div></fieldset>
       <label class="campo">¿Cómo se llama?<input id="nombre" name="nombre" maxlength="24" autocomplete="off" placeholder="Su nombre"></label>
       <fieldset><legend>¿Qué necesita?</legend><div class="chips">
         <label><input type="radio" name="motivo" value="alimentación" checked><span>Alimentación</span></label><label><input type="radio" name="motivo" value="accesorios"><span>Accesorios</span></label><label><input type="radio" name="motivo" value="juguetes"><span>Juguetes</span></label><label><input type="radio" name="motivo" value="higiene"><span>Higiene</span></label><label><input type="radio" name="motivo" value="suplementos"><span>Suplementos</span></label><label><input type="radio" name="motivo" value="un regalo"><span>Regalo</span></label></div></fieldset>
     </div>
     <div class="pase-der">
-      <dl><div><dt>Pasajero</dt><dd id="o-nombre">Tu perro</dd></div><div><dt>Destino</dt><dd id="o-motivo">Alimentación</dd></div></dl>
-      <p class="mensaje" id="mensaje"></p>
-      <button class="btn iman" type="submit" id="enviar">Copiar y abrir Instagram</button>
+      <dl><div><dt>Para</dt><dd id="o-nombre">Tu perro</dd></div><div><dt>Busca</dt><dd id="o-motivo">Alimentación</dd></div></dl>
+      <p class="tu-msj">Tu mensaje para la tienda</p><p class="mensaje" id="mensaje"></p>
+      <button class="btn iman" type="submit" id="enviar">Copiar mensaje y abrir Instagram</button>
       <a class="btn btn-linea" href="tel:+34928817895">Llamar al 928 81 78 95</a>
       <p class="aviso" id="aviso" role="status"></p>
     </div>

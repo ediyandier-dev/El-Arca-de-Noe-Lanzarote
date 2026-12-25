@@ -54,8 +54,43 @@ const TIPOS = ['Compra', 'Peluquería', 'Peso', 'Salud', 'Nota'], TODOS = ['Cita
 function avisos() {
   const l = F.avisos(); $('#n-avisos').textContent = l.length;
   const cu = n => n < -1 ? `Hace ${-n} días` : n === -1 ? 'Ayer' : n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`;
-  $('#l-avisos').innerHTML = l.map(a => `<li class="${a.en < 0 ? 'tarde' : ''}"><div class="cu"><b>${cu(a.en)}</b><span>${fecha(a.fecha)}</span></div><div><b>${esc(a.tipo)}${a.m ? ', ' + esc(a.m) : ''}</b><p>${esc(a.texto)}</p><p>${esc(a.c.nombre)}</p></div><div class="acciones"><button class="btn btn-linea btn-sm" data-ir="${esc(a.c.id)}">Ver ficha</button><button class="btn btn-linea btn-sm" data-wa="${esc(a.k)}" data-c="${esc(a.c.id)}">WhatsApp</button><button class="btn btn-sm" data-ok="${esc(a.k)}" data-c="${esc(a.c.id)}">Hecho</button></div></li>`).join('') || '<li><p>No hay nada pendiente en los próximos 14 días.</p></li>';
+  $('#l-avisos').innerHTML = l.map(a => `<li class="${a.en < 0 ? 'tarde' : ''}"><div class="cu"><b>${cu(a.en)}</b><span>${fecha(a.fecha)}</span></div><div><b>${esc(a.tipo)}${a.m ? ', ' + esc(a.m) : ''}</b><p>${esc(a.texto)}</p>${a.tipo === 'Reposición' ? enTienda(a.texto.split(', cada ')[0]) : ''}<p>${esc(a.c.nombre)}</p></div><div class="acciones"><button class="btn btn-linea btn-sm" data-ir="${esc(a.c.id)}">Ver ficha</button><button class="btn btn-linea btn-sm" data-wa="${esc(a.k)}" data-c="${esc(a.c.id)}">WhatsApp</button><button class="btn btn-sm" data-ok="${esc(a.k)}" data-c="${esc(a.c.id)}">Hecho</button></div></li>`).join('') || '<li><p>No hay nada pendiente en los próximos 14 días.</p></li>';
 }
+/* Stock */
+const S = window.Stock, uds = n => `${n} ${n === 1 ? 'unidad' : 'unidades'}`;
+const enTienda = nombre => { const l = S.todo().filter(x => x.p.nombre === nombre); return !l.length ? '' : l.some(x => x.n) ? `<p>En tienda: ${l.map(x => `${x.n} de ${esc(x.formato)}`).join(', ')}</p>` : '<p class="ojo-a"><b>Agotado.</b> Pídelo antes de avisar.</p>'; };
+/* Vendidas en los últimos 30 días, según el historial de las fichas */
+function vendidas() { const r = {}, d = F.dia(-30); F.leer().forEach(c => c.historial.filter(h => h.tipo === 'Compra' && h.fecha > d).forEach(h => (h.lineas || []).forEach(l => { const k = `${l.pid}|${l.formato}`; r[k] = (r[k] || 0) + l.n; }))); return r; }
+/* Propuesta: lo justo para volver al doble del mínimo, o a lo vendido en un mes si es más */
+const pedir = (x, v) => Math.max(1, Math.max(x.min * 2, v[x.k] || 0) - x.n);
+function stock() {
+  const l = S.todo(), v = vendidas(), mal = l.filter(x => x.estado !== 'bien'), q = llano($('#s-buscar').value.trim()), ver = $('#s-ver').value;
+  $('#n-stock').textContent = mal.length;
+  $('#s-resumen').innerHTML = `${dato('Por reponer', String(mal.length))}${dato('Agotados', String(l.filter(x => !x.n).length))}${dato('Valor a precio de venta', euro(l.reduce((s, x) => s + x.n * x.precio, 0)))}`;
+  const orden = { agotado: 0, bajo: 1, bien: 2 };
+  $('#l-stock').innerHTML = l.filter(x => llano(`${x.p.nombre} ${x.formato} ${x.p.cat}`).includes(q) && (!ver || (ver === 'agotado' ? !x.n : x.estado !== 'bien'))).sort((a, b) => orden[a.estado] - orden[b.estado]).map(x => `<li class="${x.estado === 'bien' ? '' : 'tarde'}"><div class="cu"><b>${x.n}</b><span>${x.estado === 'agotado' ? 'Agotado' : x.estado === 'bajo' ? 'Quedan pocas' : 'En tienda'}</span></div><div class="con-cara"><span class="cara">${x.p.foto ? `<img src="${esc(x.p.foto)}" alt="" loading="lazy">` : HUELLA}</span><div><b>${esc(x.p.nombre)}, ${esc(x.formato)}</b><p>Avisa con ${x.min}. Vendidas en 30 días: ${v[x.k] || 0}</p>${x.estado === 'bien' ? '' : `<p class="prox">Propuesta: pedir ${pedir(x, v)}</p>`}</div></div><div class="acciones"><button class="btn btn-sm" data-entra="${esc(x.k)}">Entrada<span class="oculto"> de ${esc(x.p.nombre)}, ${esc(x.formato)}</span></button><button class="btn btn-linea btn-sm" data-ajusta="${esc(x.k)}">Ajustar<span class="oculto"> ${esc(x.p.nombre)}, ${esc(x.formato)}</span></button></div></li>`).join('') || '<li><p>No hay ningún producto con ese filtro.</p></li>';
+  const nombre = k => { const x = l.find(y => y.k === k); return x ? `${x.p.nombre}, ${x.formato}` : k.replace('|', ', '); };
+  $('#l-mov').innerHTML = S.leer().mov.slice(0, 30).map(m => `<li><span>${new Date(m.f).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. ${esc(nombre(m.k))}. ${esc(m.motivo)}</span><b>${m.d > 0 ? '+' : '−'}${Math.abs(m.d)}</b></li>`).join('') || '<li><span>Todavía no hay movimientos.</span></li>';
+}
+$('#s-buscar').oninput = $('#s-ver').onchange = stock;
+$('#l-stock').onclick = e => {
+  const b = e.target.closest('[data-entra],[data-ajusta]'); if (!b) return;
+  const k = b.dataset.entra || b.dataset.ajusta, x = S.todo().find(y => y.k === k), entra = !!b.dataset.entra, ent = t => /^\d{1,4}$/.test(t);
+  formulario(`${x.p.nombre}, ${x.formato}`, entra ? [['n', `Unidades que han llegado. Ahora hay ${x.n}`, 'text', 'num', 1], ['texto', 'Proveedor o albarán', 'text']] : [['tipo', 'Qué ha pasado', 'select', [['cuenta', 'He contado y hay otra cantidad'], ['salida', 'Roto, caducado o perdido']]], ['n', 'Unidades', 'text', 'num', 1], ['min', 'Avisar cuando queden', 'text', 'num', 1], ['texto', 'Detalles', 'text']], { tipo: 'cuenta', n: entra ? '' : String(x.n), min: String(x.min) }, d => {
+    const hay = S.quedan(x.p.id, x.formato), det = d.texto ? `: ${d.texto}` : ''; if (!ent(d.n) || (entra && !+d.n)) return 'Las unidades tienen que ser un número entero.'; if (!entra && !ent(d.min)) return 'Revisa el número de aviso.';
+    if (d.tipo === 'salida' && +d.n > hay) return `Solo hay ${uds(hay)}.`;
+    const n = entra ? hay + +d.n : d.tipo === 'salida' ? hay - d.n : +d.n;
+    const ok = S.ajusta(k, { n, min: entra ? x.min : +d.min }, (entra ? 'Entrada' : d.tipo === 'salida' ? 'Roto, caducado o perdido' : 'Recuento') + det); pinta(); dicho(ok ? `Ahora hay ${uds(n)}.` : 'No se ha podido guardar en este navegador.');
+  });
+  if (!entra) $('#d-form').tipo.onchange = e => $('#d-form').n.value = e.target.value === 'cuenta' ? x.n : '1';
+};
+$('#s-lista').onclick = async () => {
+  const v = vendidas(), l = S.todo().filter(x => x.estado !== 'bien'); if (!l.length) return dicho('No hay nada por reponer.');
+  const t = `Pedido de El Arca de Noé, Arrecife\n\n${l.map(x => `- ${pedir(x, v)} × ${x.p.nombre}, ${x.formato}`).join('\n')}`;
+  formulario('Lista para el proveedor', [['lista', 'Puedes cambiarla antes de copiar', 'textarea', 0, 1]], { lista: t }, d => { navigator.clipboard?.writeText(d.lista).then(() => dicho('Lista copiada. Pégala en WhatsApp o en un correo.'), () => dicho('No se ha podido copiar. Selecciona el texto a mano.')); }, null, 'Copiar'); $('#d-form').lista.rows = 10;
+};
+$('#s-csv').onclick = () => { const v = vendidas(); baja(`stock-${F.dia(0)}.csv`, '\ufeff' + [['Producto', 'Formato', 'Categoría', 'Unidades', 'Avisar con', 'Vendidas en 30 días', 'Precio'], ...S.todo().map(x => [x.p.nombre, x.formato, x.p.cat, x.n, x.min, v[x.k] || 0, x.precio.toFixed(2).replace('.', ',')])].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n'), 'text/csv'); };
+addEventListener('storage', e => { if (e.key === 'arca-stock' || e.key === null) stock(); });
 /* Mensajes de WhatsApp: se preparan con los datos de la ficha y se pueden retocar antes de abrir el chat */
 function mensajes(c) {
   const hola = `Hola, ${c.nombre.split(' ')[0]}.`, firma = '\n\nEl Arca de Noé, Arrecife', r = [], hoy = F.dia(0);
@@ -91,8 +126,8 @@ $('#l-agenda').onclick = e => {
     c.historial = c.historial.map(x => x === h ? { id: h.id, fecha: f, tipo: 'Peluquería', mascota: h.mascota, texto: d.texto, importe: imp, ...(d.proxima && { proxima: d.proxima }) } : x); guarda('Guardada en su historial.');
   });
 };
-const pinta = () => { lista(); detalle(); avisos(); agenda(); };
-const vista = v => { ['fichas', 'agenda', 'avisos'].forEach(x => $('#v-' + x).hidden = v !== x); $$('[data-vista]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vista === v)); };
+const pinta = () => { lista(); detalle(); avisos(); agenda(); stock(); };
+const vista = v => { ['fichas', 'agenda', 'avisos', 'stock'].forEach(x => $('#v-' + x).hidden = v !== x); $$('[data-vista]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vista === v)); };
 const abre = id => { sel = id; mas = 'todas'; tipo = ''; vista('fichas'); pinta(); scrollTo(0, 0); $('#detalle').focus({ preventScroll: true }); };
 $$('[data-vista]').forEach(b => b.onclick = () => vista(b.dataset.vista));
 $('#buscar').oninput = lista;
@@ -109,7 +144,7 @@ let alGuardar, alBorrar;
 function campo([n, t, ty, op, ob], v = '') {
   if (ty === 'titulo') return `<h3>${t}</h3>`;
   if (ty === 'foto') return `<div class="ancho foto-f"><input type="hidden" name="${n}" value="${esc(v)}"><span class="foto-m">${imagen(v)}</span><label class="btn btn-linea btn-sm">Elegir o hacer foto<input type="file" accept="image/*" class="oculto" data-elige></label><button type="button" class="x" data-quita${v ? '' : ' hidden'}>Quitar foto</button></div>`;
-  if (ty === 'checkbox') return `<label class="check"><input type="checkbox" name="${n}"${v ? ' checked' : ''}${ob ? ' required' : ''}>${t}</label>`;
+  if (ty === 'checkbox') return `<label class="check" data-campo="${n}"><input type="checkbox" name="${n}"${v ? ' checked' : ''}${ob ? ' required' : ''}>${t}</label>`;
   const r = ob ? ' required' : '', dentro = ty === 'select' ? `<select name="${n}">${op.map(o => { const [k, x] = Array.isArray(o) ? o : [o, o || 'Sin indicar']; return `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(x)}</option>`; }).join('')}</select>` : ty === 'textarea' ? `<textarea name="${n}" rows="2" maxlength="600">${esc(v)}</textarea>` : `<input type="${ty}" name="${n}" value="${esc(v)}" maxlength="120" autocomplete="off"${ty === 'text' && op === 'num' ? ' inputmode="decimal"' : ''}${r}${hoyMax(n)}>`;
   return `<label class="${ty === 'textarea' ? 'ancho' : ''}" data-campo="${n}">${t}${ob || ['n', 'peso', 'otro'].includes(n) || (ty === 'select' && op[0] !== '') ? '' : ' <small>(opcional)</small>'}${dentro}</label>`;
 }
@@ -141,11 +176,12 @@ $('#nuevo').onclick = () => formulario('Nueva ficha', [['', 'Cliente', 'titulo']
 function apunte(c) {
   if (!c.mascotas.length) { dicho('Añade antes una mascota.'); return; }
   const prods = P.flatMap(p => p.formatos.map((f, i) => [`${p.id}|${i}`, `${p.nombre}, ${f[0]}`]));
-  formulario('Añadir al historial', [['tipo', 'Qué apuntas', 'select', TIPOS], ['mascota', 'Mascota', 'select', c.mascotas.map(m => [m.id, m.nombre])], ['fecha', 'Fecha', 'date', 0, 1], ['prod', 'Producto', 'select', [...prods, ['otro', 'Otro producto']]], ['otro', 'Nombre del producto', 'text'], ['n', 'Cantidad', 'text', 'num'], ['importe', 'Importe en €', 'text', 'num'], ['peso', 'Peso en kg', 'text', 'num'], ['proxima', 'Próxima cita o revisión', 'date'], ['texto', 'Detalles', 'textarea']], { fecha: F.dia(0), n: '1', mascota: mas === 'todas' ? c.mascotas[0].id : mas, tipo: TIPOS.includes(tipo) ? tipo : 'Compra' }, d => {
+  formulario('Añadir al historial', [['tipo', 'Qué apuntas', 'select', TIPOS], ['mascota', 'Mascota', 'select', c.mascotas.map(m => [m.id, m.nombre])], ['fecha', 'Fecha', 'date', 0, 1], ['prod', 'Producto', 'select', [...prods, ['otro', 'Otro producto']]], ['otro', 'Nombre del producto', 'text'], ['n', 'Cantidad', 'text', 'num'], ['importe', 'Importe en €', 'text', 'num'], ['peso', 'Peso en kg', 'text', 'num'], ['proxima', 'Próxima cita o revisión', 'date'], ['texto', 'Detalles', 'textarea'], ['resta', 'Restar del stock', 'checkbox']], { resta: true, fecha: F.dia(0), n: '1', mascota: mas === 'todas' ? c.mascotas[0].id : mas, tipo: TIPOS.includes(tipo) ? tipo : 'Compra' }, d => {
     const h = { id: F.id(), fecha: d.fecha, tipo: d.tipo, mascota: d.mascota, texto: d.texto }, imp = num(d.importe);
     if (d.importe && !(imp >= 0)) return 'Revisa el importe.';
     if (d.tipo === 'Compra') { const n = +d.n; if (!(Number.isInteger(n) && n > 0 && n < 100)) return 'La cantidad tiene que ser un número entero.'; if (d.prod === 'otro' && !d.otro) return 'Escribe el nombre del producto.';
-      const [pid, i] = d.prod.split('|'); const l = d.prod === 'otro' ? { pid: '', nombre: d.otro, formato: 'unidad', n, precio: (imp || 0) / n } : F.linea(pid, +i, n); if (imp >= 0) l.precio = imp / n; h.lineas = [l]; h.importe = l.precio * n; }
+      const [pid, i] = d.prod.split('|'); const l = d.prod === 'otro' ? { pid: '', nombre: d.otro, formato: 'unidad', n, precio: (imp || 0) / n } : F.linea(pid, +i, n); if (imp >= 0) l.precio = imp / n; h.lineas = [l]; h.importe = l.precio * n;
+      if (d.resta && pid !== 'otro') { if (S.falta([l]).length) return `Solo quedan ${S.quedan(l.pid, l.formato)} en stock. Corrige el stock o desmarca «Restar del stock».`; h.stock = true; S.mueve([l], -1, 'Venta en tienda'); } }
     if (d.tipo === 'Peluquería' && imp) h.importe = imp;
     if (d.tipo === 'Peso') { h.peso = num(d.peso); if (!(h.peso > 0 && h.peso < 200)) return 'Escribe el peso en kilos.'; }
     if (['Peluquería', 'Salud'].includes(d.tipo) && d.proxima) { if (d.proxima <= d.fecha) return 'La próxima fecha tiene que ser posterior.'; h.proxima = d.proxima; }
@@ -154,8 +190,8 @@ function apunte(c) {
   });
   const fm = $('#d-form'), ve = (k, v) => $(`[data-campo=${k}]`).hidden = !v;
   const precio = () => { const [pid, i] = fm.prod.value.split('|'), p = P.find(x => x.id === pid); fm.importe.value = p ? (p.formatos[i][1] * (+fm.n.value || 1)).toFixed(2).replace('.', ',') : ''; };
-  const aj = () => { const t = fm.tipo.value; ve('prod', t === 'Compra'); ve('otro', t === 'Compra' && fm.prod.value === 'otro'); ve('n', t === 'Compra'); ve('importe', t === 'Compra' || t === 'Peluquería'); ve('peso', t === 'Peso'); ve('proxima', t === 'Peluquería' || t === 'Salud'); };
-  fm.tipo.onchange = () => { aj(); t0(); }; const t0 = () => fm.tipo.value === 'Compra' ? precio() : fm.importe.value = ''; fm.prod.onchange = () => { aj(); precio(); }; fm.n.oninput = precio; aj(); t0();
+  const aj = () => { const t = fm.tipo.value; ve('prod', t === 'Compra'); ve('otro', t === 'Compra' && fm.prod.value === 'otro'); ve('n', t === 'Compra'); ve('resta', t === 'Compra' && fm.prod.value !== 'otro' && Number.isFinite(S.quedan(fm.prod.value.split('|')[0], P.find(p => p.id === fm.prod.value.split('|')[0]).formatos[fm.prod.value.split('|')[1]][0]))); ve('importe', t === 'Compra' || t === 'Peluquería'); ve('peso', t === 'Peso'); ve('proxima', t === 'Peluquería' || t === 'Salud'); };
+  fm.tipo.onchange = () => { aj(); t0(); }; const t0 = () => fm.tipo.value === 'Compra' ? precio() : fm.importe.value = ''; fm.prod.onchange = () => { aj(); precio(); }; fm.n.oninput = precio; fm.fecha.onchange = () => fm.resta.checked = fm.fecha.value === F.dia(0); aj(); t0();
 }
 $('#detalle').addEventListener('change', async e => {
   const f = e.target.dataset.foto && e.target.files[0]; if (!f) return;
@@ -172,20 +208,20 @@ $('#detalle').addEventListener('click', e => {
   if (a === 'apunte') apunte(c);
   if (a === 'editar') formulario('Editar cliente', [...CLIENTE, CONS], c, d => { const er = c.muestra ? '' : telMal(d.tel, c.id); if (er) return er; delete d.consent; Object.assign(c, d, { consent: c.consent || F.dia(0) }); guarda('Ficha guardada.'); }, () => { if (!confirm(`¿Borrar la ficha de ${c.nombre} con sus mascotas y todo su historial? No se puede deshacer.`)) return false; F.cambiar(F.leer().filter(x => x !== c)); sel = null; guarda('Ficha borrada.'); return true; });
   if (a === 'mascota') { const m = c.mascotas.find(x => x.id === b.dataset.m); formulario(m ? `Editar a ${m.nombre}` : 'Añadir mascota', MASCOTA, m || {}, d => { m ? Object.assign(m, d) : c.mascotas.push({ id: F.id(), ...d }); guarda('Mascota guardada.'); }, m && (() => { if (!confirm(`¿Borrar a ${m.nombre} y su historial? No se puede deshacer.`)) return false; c.mascotas = c.mascotas.filter(x => x !== m); c.historial = c.historial.filter(h => h.mascota !== m.id); mas = 'todas'; guarda('Mascota borrada.'); return true; })); }
-  if (a === 'quitar') { const h = c.historial.find(x => x.id === b.dataset.h); if (confirm(`¿Borrar este apunte (${h.tipo}, ${fecha(h.fecha)})?`)) { c.historial = c.historial.filter(x => x !== h); guarda('Apunte borrado.'); } }
+  if (a === 'quitar') { const h = c.historial.find(x => x.id === b.dataset.h); if (confirm(`¿Borrar este apunte (${h.tipo}, ${fecha(h.fecha)})?${h.stock ? ' Sus productos vuelven al stock.' : ''}`)) { c.historial = c.historial.filter(x => x !== h); if (h.stock) S.mueve(h.lineas, 1, 'Compra borrada'); guarda('Apunte borrado.'); } }
 });
 
 /* Copias */
 const baja = (n, t, m) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: m })); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
-$('#copia').onclick = () => baja(`fichas-${F.dia(0)}.json`, JSON.stringify(F.leer(), null, 1), 'application/json');
+$('#copia').onclick = () => baja(`fichas-${F.dia(0)}.json`, JSON.stringify({ fichas: F.leer(), stock: S.leer() }, null, 1), 'application/json');
 $('#csv').onclick = () => { const q = v => { v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; }; const f = [['Cliente', 'Teléfono', 'Zona', 'Mascota', 'Animal', 'Fecha', 'Tipo', 'Detalle', 'Importe']];
   F.leer().forEach(c => { const o = m => [c.nombre, c.tel, c.zona, m?.nombre, m?.especie]; if (!c.historial.length) (c.mascotas.length ? c.mascotas : [null]).forEach(m => f.push([...o(m), '', '', '', ''])); c.historial.forEach(h => f.push([...o(c.mascotas.find(m => m.id === h.mascota)), h.fecha, h.tipo, [h.servicio ? `${h.servicio}, ${F.hora(h.inicio)}` : '', ...(h.lineas || []).map(l => `${l.n} × ${l.nombre}, ${l.formato}`), h.peso ? h.peso.toLocaleString('es-ES') + ' kg' : '', h.texto].filter(Boolean).join('. '), h.importe ? h.importe.toFixed(2).replace('.', ',') : ''])); });
   baja(`fichas-${F.dia(0)}.csv`, '\ufeff' + f.map(r => r.map(q).join(';')).join('\r\n'), 'text/csv'); };
-$('#importar').onchange = async e => { const a = e.target.files[0]; e.target.value = ''; if (!a) return; try { const l = JSON.parse(await a.text()), s = v => typeof v === 'string', D = /^\d{4}-\d\d-\d\d$/;
-    if (!Array.isArray(l) || !l.every(c => s(c.id) && s(c.nombre) && Array.isArray(c.mascotas) && c.mascotas.every(m => s(m.id) && s(m.nombre) && (!m.foto || /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.foto))) && Array.isArray(c.historial) && c.historial.every(h => s(h.id) && D.test(h.fecha) && TODOS.includes(h.tipo) && (h.tipo !== 'Cita' || (Number.isFinite(h.inicio) && Number.isFinite(h.min) && s(h.servicio))) && (h.lineas || []).every(x => s(x.nombre) && Number.isFinite(x.n)) && (h.peso === undefined || Number.isFinite(h.peso))))) throw 0;
-    if (!confirm(`¿Cambiar las fichas actuales por las ${l.length} de la copia?`)) return; F.cambiar(l); sel = null; guarda('Copia recuperada.'); } catch { dicho('Ese archivo no es una copia válida.'); } };
-$('#reiniciar').onclick = () => { if (confirm('¿Borrar las fichas de este navegador y volver a los ejemplos? No se puede deshacer.')) { F.reiniciar(); sel = null; pinta(); dicho('Has vuelto a los ejemplos.'); } };
-if (location.hash === '#agenda') vista('agenda');
+$('#importar').onchange = async e => { const a = e.target.files[0]; e.target.value = ''; if (!a) return; try { const j = JSON.parse(await a.text()), l = Array.isArray(j) ? j : j.fichas, st = Array.isArray(j) ? null : j.stock, s = v => typeof v === 'string', D = /^\d{4}-\d\d-\d\d$/;
+    if ((st && !S.vale(st)) || !Array.isArray(l) || !l.every(c => s(c.id) && s(c.nombre) && Array.isArray(c.mascotas) && c.mascotas.every(m => s(m.id) && s(m.nombre) && (!m.foto || /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.foto))) && Array.isArray(c.historial) && c.historial.every(h => s(h.id) && D.test(h.fecha) && TODOS.includes(h.tipo) && (h.tipo !== 'Cita' || (Number.isFinite(h.inicio) && Number.isFinite(h.min) && s(h.servicio))) && (h.lineas || []).every(x => s(x.nombre) && Number.isFinite(x.n)) && (h.peso === undefined || Number.isFinite(h.peso))))) throw 0;
+    if (!confirm(`¿Cambiar las fichas actuales por las ${l.length} de la copia?${st ? ' También cambia el stock.' : ''}`)) return; F.cambiar(l); if (st) S.guardar(st); sel = null; guarda('Copia recuperada.'); } catch { dicho('Ese archivo no es una copia válida.'); } };
+$('#reiniciar').onclick = () => { if (confirm('¿Borrar las fichas y el stock de este navegador y volver a los ejemplos? No se puede deshacer.')) { F.reiniciar(); S.reiniciar(); sel = null; pinta(); dicho('Has vuelto a los ejemplos.'); } };
+if (['#agenda', '#stock'].includes(location.hash)) vista(location.hash.slice(1));
 if (!cli()) sel = innerWidth > 900 ? F.leer()[0]?.id : null;
 pinta();
 })();

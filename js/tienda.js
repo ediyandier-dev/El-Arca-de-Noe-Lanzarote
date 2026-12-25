@@ -21,15 +21,21 @@ const ARTE = {
 };
 const dibujo = p => p.foto ? `<img src="${p.foto}" alt="" loading="lazy">` : `<svg viewBox="0 0 200 200" aria-hidden="true">${ARTE[p.arte[0]](p.arte[1])}</svg>`;
 
+/* Stock: lo que queda de cada formato, con un tope de 20 por pedido */
+const S = window.Stock, hay = (p, i) => S.quedan(p.id, p.formatos[i][0]), tope = (p, i) => Math.min(20, hay(p, i));
+const queda = (p, i) => { const x = S.todo().find(y => y.p === p && y.formato === p.formatos[i][0]); return !x || x.estado === 'bien' ? '' : x.n ? (x.n === 1 ? 'Queda 1' : `Quedan ${x.n}`) : 'Agotado'; };
+const sin = p => p.formatos.every((_, i) => !hay(p, i));
+
 /* Catálogo */
 const q = new URLSearchParams(location.search), CATS = [...new Set(P.map(p => p.cat))];
 const f = { animal: 'todos', cat: CATS.includes(q.get('cat')) ? q.get('cat') : '', texto: '', orden: '' };
 $('#cat').innerHTML += CATS.map(c => `<option${c === f.cat ? ' selected' : ''}>${c}</option>`).join('');
+const etiqueta = p => { const t = sin(p) ? 'Agotado' : p.formatos.length === 1 ? queda(p, 0) : ''; return t ? `<span class="queda">${t}</span>` : ''; };
 function pinta() {
   let l = P.filter(p => (f.animal === 'todos' || p.animal.includes(f.animal)) && (!f.cat || p.cat === f.cat) && llano([p.nombre, p.texto, p.cat, ...p.animal].join(' ')).includes(llano(f.texto.trim())));
   if (f.orden) l = [...l].sort((a, b) => (a.formatos[0][1] - b.formatos[0][1]) * (f.orden === 'menos' ? 1 : -1));
   $('#cuenta').textContent = l.length === 1 ? '1 producto' : `${l.length} productos`;
-  $('#rejilla').innerHTML = l.map(p => `<li class="prod" style="--f:${p.fondo}"><button class="prod-ver" data-ver="${p.id}"><span class="prod-arte">${dibujo(p)}</span><span class="prod-nom">${p.nombre}</span></button><p class="prod-txt">${p.texto}</p><div class="prod-pie"><p class="precio">${p.formatos.length > 1 ? '<small>desde</small> ' : ''}${euro(p.formatos[0][1])}</p><button class="btn btn-sm" ${p.formatos.length > 1 ? `data-ver="${p.id}">Elegir` : `data-mas="${p.id}">Añadir`}<span class="oculto"> ${p.nombre}</span></button></div></li>`).join('') || '<li class="nada"><p>No hay nada con esos filtros.</p><button class="btn" id="limpiar">Quitar filtros</button></li>';
+  $('#rejilla').innerHTML = l.map(p => `<li class="prod${sin(p) ? ' sin' : ''}" style="--f:${p.fondo}"><button class="prod-ver" data-ver="${p.id}"><span class="prod-arte">${dibujo(p)}</span>${etiqueta(p)}<span class="prod-nom">${p.nombre}</span></button><p class="prod-txt">${p.texto}</p><div class="prod-pie"><p class="precio">${p.formatos.length > 1 ? '<small>desde</small> ' : ''}${euro(p.formatos[0][1])}</p><button class="btn btn-sm" ${sin(p) ? `data-ver="${p.id}">Ver` : p.formatos.length > 1 ? `data-ver="${p.id}">Elegir` : `data-mas="${p.id}">Añadir`}<span class="oculto"> ${p.nombre}</span></button></div></li>`).join('') || '<li class="nada"><p>No hay nada con esos filtros.</p><button class="btn" id="limpiar">Quitar filtros</button></li>';
 }
 $('#filtros').addEventListener('input', () => { const d = new FormData($('#filtros')); f.animal = d.get('animal'); f.cat = d.get('cat'); f.texto = d.get('texto'); f.orden = d.get('orden'); pinta(); });
 $('#filtros').addEventListener('submit', e => e.preventDefault());
@@ -46,42 +52,55 @@ function ficha(id) {
   actual = P.find(p => p.id === id); cant = 1;
   $('#f-arte').style.background = actual.fondo; $('#f-arte').innerHTML = dibujo(actual);
   $('#f-nombre').textContent = actual.nombre; $('#f-texto').textContent = actual.texto;
-  $('#f-formatos').innerHTML = actual.formatos.map(([n], i) => `<label><input type="radio" name="formato" value="${i}"${i ? '' : ' checked'}><span>${n}</span></label>`).join('');
+  const pri = Math.max(0, actual.formatos.findIndex((_, i) => hay(actual, i)));
+  $('#f-formatos').innerHTML = actual.formatos.map(([n], i) => `<label><input type="radio" name="formato" value="${i}"${i === pri ? ' checked' : ''}${hay(actual, i) ? '' : ' disabled'}><span>${n}${hay(actual, i) ? '' : ' <small>agotado</small>'}</span></label>`).join('');
   total(); dF.showModal();
 }
 const fmt = () => +dF.querySelector('[name=formato]:checked').value;
-function total() { $('#f-cant').textContent = cant; $('#f-precio').textContent = euro(actual.formatos[fmt()][1] * cant); }
+const lleva = (id, i) => carga.find(x => x.id === id && x.i === i)?.n || 0;
+function total() {
+  const i = fmt(), t = tope(actual, i) - lleva(actual.id, i), no = !hay(actual, i); cant = Math.max(1, Math.min(cant, t));
+  $('#f-meter').disabled = t < 1; $('#f-suma').disabled = cant >= t; $('#f-menos').disabled = cant < 2;
+  $('#f-meter').textContent = no ? 'Agotado' : t < 1 ? 'Ya llevas el máximo' : 'Añadir'; $('#f-queda').textContent = no ? 'Ahora mismo no queda.' : queda(actual, i) && `${queda(actual, i)} en la tienda.`;
+  $('#f-cant').textContent = cant; $('#f-precio').textContent = euro(actual.formatos[i][1] * cant);
+}
 $('#f-formatos').addEventListener('input', total);
 $('#f-menos').onclick = () => { cant = Math.max(1, cant - 1); total(); };
-$('#f-suma').onclick = () => { cant = Math.min(20, cant + 1); total(); };
+$('#f-suma').onclick = () => { cant++; total(); };
 $('#f-meter').onclick = () => { const i = fmt(), n = cant, r = $('#f-arte').getBoundingClientRect(); dF.close(); mete(actual.id, i, $('#f-arte'), n, r); };
 
 /* Carrito: se guarda en este navegador */
 let carga = []; const CLAVE = 'arca-demo';
 try { carga = JSON.parse(localStorage.getItem(CLAVE) || '[]').filter(x => x.n > 0 && P.find(p => p.id === x.id)?.formatos[x.i]); } catch { carga = []; }
 const dato = x => { const p = P.find(p => p.id === x.id); return { p, n: p.formatos[x.i][0], e: p.formatos[x.i][1] }; };
+/* Si algo se ha agotado mientras tanto, la carga se ajusta y se avisa */
+function encaja() {
+  const c = []; carga = carga.filter(x => { const p = dato(x).p, t = tope(p, x.i); if (x.n > t) { c.push(t ? `De ${p.nombre} (${dato(x).n}) solo quedan ${t}.` : `${p.nombre} (${dato(x).n}) se ha agotado.`); x.n = t; } return x.n; });
+  $('#cambio').textContent = c.length ? `${c.join(' ')} Hemos ajustado tu carga.` : ''; return c.length;
+}
 function guarda() {
   try { localStorage.setItem(CLAVE, JSON.stringify(carga)); } catch {}
   const u = carga.reduce((s, x) => s + x.n, 0), t = carga.reduce((s, x) => s + x.n * dato(x).e, 0);
   $('#num').textContent = u; $('#abrir').setAttribute('aria-label', `Abrir tu carga: ${u} ${u === 1 ? 'producto' : 'productos'}`);
-  $('#lineas').innerHTML = carga.map((x, k) => { const d = dato(x); return `<li><span class="mini" style="background:${d.p.fondo}">${dibujo(d.p)}</span><div><b>${d.p.nombre}</b><span>${d.n}</span><div class="pasos"><button data-k="${k}" data-s="-1" aria-label="Quitar uno de ${d.p.nombre}">−</button><output>${x.n}</output><button data-k="${k}" data-s="1" aria-label="Añadir uno de ${d.p.nombre}">+</button></div></div><strong>${euro(d.e * x.n)}</strong></li>`; }).join('');
+  $('#lineas').innerHTML = carga.map((x, k) => { const d = dato(x); return `<li><span class="mini" style="background:${d.p.fondo}">${dibujo(d.p)}</span><div><b>${d.p.nombre}</b><span>${d.n}</span><div class="pasos"><button data-k="${k}" data-s="-1" aria-label="Quitar uno de ${d.p.nombre}">−</button><output>${x.n}</output><button data-k="${k}" data-s="1" aria-label="Añadir uno de ${d.p.nombre}"${x.n >= tope(d.p, x.i) ? ' disabled' : ''}>+</button></div></div><strong>${euro(d.e * x.n)}</strong></li>`; }).join('');
   $('#vacio').hidden = !!carga.length; $('#resumen').hidden = !carga.length; $('#total').textContent = euro(t);
 }
 function mete(id, i, origen, n = 1, caja) {
-  const y = carga.find(x => x.id === id && x.i === i); y ? y.n = Math.min(20, y.n + n) : carga.push({ id, i, n }); guarda();
-  $('#dicho').textContent = `${P.find(p => p.id === id).nombre}, a bordo.`;
+  const p = P.find(p => p.id === id), y = carga.find(x => x.id === id && x.i === i), t = tope(p, i), no = (y?.n || 0) >= t;
+  if (!no) { y ? y.n = Math.min(t, y.n + n) : carga.push({ id, i, n: Math.min(t, n) }); guarda(); }
+  $('#dicho').textContent = no ? (hay(p, i) ? 'Ya llevas todo lo que puedes pedir de este.' : 'Se acaba de agotar.') : `${p.nombre}, a bordo.`;
   clearTimeout(mete.t); $('#dicho').classList.add('on'); mete.t = setTimeout(() => $('#dicho').classList.remove('on'), 2200);
-  if (quieto) return;
+  if (quieto || no) return;
   const a = caja || origen.getBoundingClientRect(), b = $('#abrir').getBoundingClientRect(), g = document.createElement('div');
   g.className = 'vuela'; g.innerHTML = origen.innerHTML; g.style.cssText = `left:${a.left + a.width / 2 - 70}px;top:${a.top + a.height / 2 - 70}px`; document.body.append(g);
   const dx = b.left + b.width / 2 - a.left - a.width / 2, dy = b.top + b.height / 2 - a.top - a.height / 2;
   g.animate([{ transform: 'none' }, { transform: `translate(${dx * .5}px,${dy * .5 - 120}px) rotate(-14deg) scale(.8)`, offset: .5 }, { transform: `translate(${dx}px,${dy}px) rotate(20deg) scale(.15)` }], { duration: 700, easing: 'cubic-bezier(.4,0,.6,1)' }).onfinish = () => { g.remove(); $('#abrir svg').animate([{ transform: 'none' }, { transform: 'translateY(5px) rotate(-12deg)' }, { transform: 'rotate(9deg)' }, { transform: 'none' }], { duration: 600 }); };
 }
-$('#lineas').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = +b.dataset.k, s = b.dataset.s, x = carga[k]; x.n = Math.min(20, x.n + +s); if (!x.n) carga.splice(k, 1); guarda(); ($(`[data-k="${k}"][data-s="${s}"]`) || $('#cerrar')).focus(); });
+$('#lineas').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = +b.dataset.k, s = b.dataset.s, x = carga[k]; x.n = Math.min(tope(dato(x).p, x.i), x.n + +s); if (!x.n) carga.splice(k, 1); guarda(); ($(`[data-k="${k}"][data-s="${s}"]`) || $('#cerrar')).focus(); });
 
 /* Panel y pedido de muestra */
 const dC = $('#carro'), paso = p => { dC.dataset.paso = p; $('#c-tit').textContent = { carga: 'Tu carga', recogida: 'Recogida en tienda', ficha: 'Tu ficha', listo: 'Pedido de muestra' }[p]; };
-$('#abrir').onclick = () => { paso('carga'); dC.showModal(); };
+$('#abrir').onclick = () => { encaja(); guarda(); paso('carga'); dC.showModal(); };
 $('#seguir').onclick = () => { paso('recogida'); $('#dia').focus(); };
 $('#volver').onclick = () => paso('carga');
 $('#volver2').onclick = () => paso('recogida');
@@ -100,10 +119,12 @@ $('#cliente').addEventListener('submit', e => {
   $('#e-cli').textContent = !d.nombre || !d.mascota ? 'Escribe tu nombre y el de tu animal.' : !Fichas.movil(d.telefono) ? Fichas.TEL_MAL : '';
   if ($('#e-cli').textContent) return;
   const r = Fichas.pedido({ ...d, lineas: carga.map(x => ({ ...Fichas.linea(x.id, x.i, x.n) })), recogida: `${$('#dia').value}. ${$('#hora').value}` });
+  if (r.falta) { encaja(); guarda(); pinta(); paso('carga'); $('#c-tit').focus(); return; }
   $('#r-ficha').textContent = `La compra de ${d.mascota} ya está en su ficha.`; $('#r-ir').href = `gestion.html?cliente=${encodeURIComponent(r.cliente)}`; e.target.reset();
   $('#r-lineas').innerHTML = carga.map(x => { const d = dato(x); return `<li><span>${x.n} × ${d.p.nombre}, ${d.n}</span><b>${euro(d.e * x.n)}</b></li>`; }).join('');
   $('#r-total').textContent = $('#total').textContent; $('#r-cuando').textContent = `${$('#dia').value}. ${$('#hora').value}.`;
-  carga = []; guarda(); paso('listo'); $('#c-tit').focus();
+  carga = []; guarda(); pinta(); paso('listo'); $('#c-tit').focus();
 });
-guarda(); pinta();
+encaja(); guarda(); pinta();
+addEventListener('storage', e => { if (e.key === 'arca-stock' || e.key === null) { const n = encaja(); guarda(); pinta(); if (dF.open) total(); if (n && dC.open && dC.dataset.paso !== 'listo') { paso('carga'); $('#c-tit').focus(); } } });
 })();

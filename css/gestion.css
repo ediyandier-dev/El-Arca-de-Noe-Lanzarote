@@ -30,3 +30,7 @@
 /* Agenda */
 .dia-a{margin-top:36px}.dia-a small{font:600 1rem var(--texto);letter-spacing:0;color:#a32512}.con-cara{display:flex;gap:14px;min-width:0;overflow-wrap:anywhere}.con-cara .cara{display:grid;place-items:center;width:64px;height:64px;flex:none;border-radius:14px;overflow:hidden;background:#cfe3a8}
 @media(max-width:560px){.vistas{gap:6px}.vistas button{padding:8px 11px}.vistas span{margin-left:3px;min-width:22px;padding:0 5px}}
+/* Stock */
+#s-resumen{margin:0 0 26px}.s-filtros input,.s-filtros select{min-height:50px}#v-stock .cu b{font-size:2rem;line-height:1.1}#v-stock .simple{margin-bottom:20px}#v-stock .simple li{display:flex;align-items:start;padding:10px 0}
+@media(max-width:560px){.s-filtros label,.s-filtros input,.s-filtros select{width:100%}}
+.check[hidden]{display:none}
