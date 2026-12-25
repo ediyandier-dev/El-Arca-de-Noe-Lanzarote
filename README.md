@@ -10,7 +10,7 @@ Pendiente de confirmar con la tienda: horario, teléfono, dirección, año de in
 
 ## Tienda (prototipo)
 
-`tienda.html` es una demo: productos genéricos, precios inventados, sin cobro ni envío de pedidos. El catálogo está en `js/productos.js`; ahí se cambian nombre, formatos, precio y foto.
+`tienda.html` es una demo: productos genéricos, precios inventados, fotos de prueba generadas (`img/productos/`), sin cobro ni envío de pedidos. El catálogo está en `js/productos.js`; ahí se cambian nombre, formatos, precio y foto.
 
 ## Gestión de clientes (prototipo)
 

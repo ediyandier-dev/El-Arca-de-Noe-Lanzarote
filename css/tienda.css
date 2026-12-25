@@ -30,3 +30,7 @@ dialog{border:0;padding:0;color:var(--ceniza);background:#fff;overscroll-behavio
 @media(prefers-reduced-motion:no-preference){.carro[open]{animation:entra .35s cubic-bezier(.2,.9,.3,1)}@keyframes entra{from{transform:translateX(100%)}}.ficha[open]{animation:sube .3s cubic-bezier(.2,.9,.3,1)}@keyframes sube{from{transform:translateY(40px);opacity:0}}}
 @media(max-width:700px){.rejilla{grid-template-columns:1fr 1fr;gap:30px 14px}.prod-nom{font-size:1.15rem}.prod-txt{display:none}.prod-pie{flex-direction:column;align-items:stretch;margin-top:auto;padding-top:10px}.volver{display:none}.filtros fieldset,.filtros label{width:100%}.filtros .chips label{width:auto}.filtros .chips{gap:8px}.filtros .chips span{padding:11px 15px}.filtros input[type=search],.filtros select{width:100%}
 .ficha[open]{grid-template-columns:1fr}.f-arte{min-height:0}.f-arte svg,.f-arte img{height:210px;padding:16px}.f-txt{padding:22px}.ficha{margin:auto auto 0;width:100vw;max-width:none;border-radius:26px 26px 0 0}}
+/* Fotos de producto: a sangre, sin el margen que necesitan los dibujos */
+.prod-ver:hover img{transform:scale(1.06)}.mini img{padding:0;object-fit:cover}.vuela img{object-fit:cover;border-radius:22px}
+.f-arte:has(img){padding:0;overflow:hidden}.f-arte img{padding:0;height:100%;max-height:none;min-height:460px;object-fit:cover}
+@media(max-width:700px){.f-arte img{height:min(92vw,42vh);min-height:0;padding:0}}
