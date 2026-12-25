@@ -7,7 +7,7 @@
 <!-- Prototipo con precios inventados: no quitar noindex hasta tener el catálogo real -->
 <meta name="robots" content="noindex"><meta name="theme-color" content="#23531c">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/styles.css"><link rel="stylesheet" href="css/tienda.css"><link rel="stylesheet" href="css/gestion.css">
+<link rel="stylesheet" href="css/styles.css?v=ba6af3c3"><link rel="stylesheet" href="css/tienda.css?v=ba6af3c3"><link rel="stylesheet" href="css/gestion.css?v=ba6af3c3">
 </head>
 <body class="tienda">
 <a class="skip" href="#rejilla">Saltar a los productos</a>
@@ -37,5 +37,5 @@
 <form class="p-recogida" id="pedido"><p>Calle Elguinaguaria, 7, Arrecife. En la tienda real pagarías al recoger o al hacer el pedido.</p><label>Día<select id="dia"></select></label><label>Hora<select id="hora"></select></label><button class="btn">Seguir con tus datos</button><button type="button" class="btn btn-linea" id="volver">Volver a la carga</button></form>
 <form class="p-ficha" id="cliente"><p>Así la tienda sabe de quién es el pedido y qué le va bien a tu animal. En la demo, usa datos inventados.</p><label>Tu nombre<input name="nombre" required maxlength="80" autocomplete="off"></label><label>Tu teléfono<input name="telefono" type="tel" required maxlength="20" autocomplete="off"></label><label>¿Cómo se llama tu animal?<input name="mascota" required maxlength="40" autocomplete="off"></label><label>¿Qué es?<select name="especie"><option>Perro</option><option>Gato</option><option>Ave</option><option>Otro</option></select></label><label>Raza (opcional)<input name="raza" maxlength="60" autocomplete="off"></label><label>Alergias (opcional)<input name="alergias" maxlength="120" autocomplete="off"></label><label class="check"><input type="checkbox" required>Doy permiso para que la tienda guarde estos datos y mis compras</label><p class="error" id="e-cli" role="alert"></p><button class="btn">Hacer pedido de muestra</button><button type="button" class="btn btn-linea" id="volver2">Volver a la recogida</button></form>
 <div class="p-listo"><p>Así vería la confirmación tu cliente. No se ha enviado ni cobrado nada.</p><p id="r-ficha"></p><div class="ticket"><p id="r-cuando"></p><ul id="r-lineas"></ul><p class="suma"><span>Total</span><strong id="r-total"></strong></p></div><a class="btn" id="r-ir" href="gestion.html">Ver la ficha en la gestión</a><button class="btn btn-linea" data-cerrar>Seguir mirando</button></div></dialog>
-<script src="js/productos.js" defer></script><script src="js/stock.js" defer></script><script src="js/fichas.js" defer></script><script src="js/tienda.js" defer></script>
+<script src="js/productos.js?v=ba6af3c3" defer></script><script src="js/stock.js?v=ba6af3c3" defer></script><script src="js/fichas.js?v=ba6af3c3" defer></script><script src="js/tienda.js?v=ba6af3c3" defer></script>
 </body></html>

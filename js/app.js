@@ -41,7 +41,7 @@ function texto() {
   $('#mensaje').textContent = t; return t;
 }
 pase.addEventListener('input', texto); texto();
-if (CONFIG.whatsapp) $('#enviar').textContent = 'Enviar por WhatsApp';
+if (!CONFIG.whatsapp) $('#enviar').textContent = 'Copiar mensaje y abrir Instagram';
 pase.addEventListener('submit', async e => {
   e.preventDefault(); const t = texto(), aviso = $('#aviso');
   if (CONFIG.whatsapp) { open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t)}`, '_blank', 'noopener'); return; }
