@@ -7,3 +7,7 @@ Web de la tienda de animales y peluquería canina y felina de Arrecife. HTML, CS
 - `index.html`: quita la etiqueta `noindex` cuando los datos estén confirmados.
 
 Pendiente de confirmar con la tienda: horario, teléfono, dirección, año de inicio, WhatsApp, logo en grande y fotos.
+
+## Tienda (prototipo)
+
+`tienda.html` es una demo: productos genéricos, precios inventados, sin cobro ni envío de pedidos. El catálogo está en `js/productos.js`; ahí se cambian nombre, formatos, precio y foto.
