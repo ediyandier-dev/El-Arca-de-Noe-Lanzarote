@@ -6,16 +6,29 @@ const fecha = f => f ? new Date(f + 'T12:00').toLocaleDateString('es-ES', { day:
 const llano = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const num = s => parseFloat(String(s).replace(',', '.'));
 const edad = n => { if (!n) return ''; const m = Math.floor(F.dias(n, F.dia(0)) / 30.44); return m < 1 ? 'Menos de un mes' : m < 12 ? `${m} ${m === 1 ? 'mes' : 'meses'}` : `${Math.floor(m / 12)} ${m < 24 ? 'año' : 'años'}`; };
+/* Foto: se recorta en cuadrado y se reduce para que ocupe poco */
+const HUELLA = '<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="27" rx="9" ry="7.5"/><ellipse cx="7" cy="19" rx="3.8" ry="5"/><ellipse cx="15" cy="10" rx="4" ry="5.4"/><ellipse cx="25" cy="10" rx="4" ry="5.4"/><ellipse cx="33" cy="19" rx="3.8" ry="5"/></svg>';
+const imagen = f => f ? `<img src="${esc(f)}" alt="">` : HUELLA;
+async function reduce(archivo) {
+  const url = URL.createObjectURL(archivo);
+  try {
+    const i = new Image(); i.src = url; await i.decode();
+    const l = Math.min(i.naturalWidth, i.naturalHeight), t = Math.min(480, l), c = document.createElement('canvas'); c.width = c.height = t;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, t, t); x.drawImage(i, (i.naturalWidth - l) / 2, (i.naturalHeight - l) / 2, l, l, 0, 0, t, t);
+    return c.toDataURL('image/jpeg', .8);
+  } finally { URL.revokeObjectURL(url); }
+}
+const MAL = 'No se puede abrir esa foto. Prueba con una en JPG o PNG.', LLENO = 'No queda sitio en este navegador para más fotos.';
 let sel = new URLSearchParams(location.search).get('cliente'), mas = 'todas', tipo = '';
 const cli = () => F.leer().find(c => c.id === sel);
 const nom = (c, m) => c.mascotas.find(x => x.id === m)?.nombre || '';
 const dicho = t => { $('#dicho').textContent = t; $('#dicho').classList.add('on'); clearTimeout(dicho.t); dicho.t = setTimeout(() => $('#dicho').classList.remove('on'), 2400); };
-const guarda = t => { dicho(F.guardar() ? t : 'No se ha podido guardar en este navegador.'); pinta(); };
+const guarda = t => { dicho(F.guardar() ? t : 'No se ha podido guardar: no queda sitio en este navegador. Quita alguna foto.'); pinta(); };
 
 function lista() {
   const q = llano($('#buscar').value.trim()), d = F.tel(q), l = F.leer().filter(c => !q || llano([c.nombre, c.zona, c.email, ...c.mascotas.flatMap(m => [m.nombre, m.raza, m.chip])].join(' ')).includes(q) || (d.length > 2 && F.tel(c.tel).includes(d)));
   $('#n-fichas').textContent = l.length === 1 ? '1 ficha' : `${l.length} fichas`;
-  $('#clientes').innerHTML = l.map(c => `<li><button data-c="${esc(c.id)}" ${c.id === sel ? 'aria-current="true"' : ''}><b>${esc(c.nombre)}</b><span>${esc(c.mascotas.map(m => m.nombre).join(', ') || 'Sin mascotas')}</span></button></li>`).join('');
+  $('#clientes').innerHTML = l.map(c => `<li><button data-c="${esc(c.id)}" ${c.id === sel ? 'aria-current="true"' : ''}><span class="cara">${imagen(c.mascotas.find(m => m.foto)?.foto)}</span><span class="quien"><b>${esc(c.nombre)}</b><span>${esc(c.mascotas.map(m => m.nombre).join(', ') || 'Sin mascotas')}</span></span></button></li>`).join('');
 }
 const dato = (t, v, cl = '') => v ? `<div class="${cl}"><dt>${t}</dt><dd>${esc(v)}</dd></div>` : '';
 function detalle() {
@@ -30,7 +43,7 @@ function detalle() {
   <dl class="fila">${dato('Teléfono', c.tel)}${dato('Email', c.email)}${dato('Zona', c.zona)}${dato('Prefiere', c.contacto)}<div><dt>Permiso para guardar sus datos</dt><dd>${c.consent ? 'Sí, ' + fecha(c.consent) : '<span class="ojo-a">Falta</span>'}</dd></div>${dato('Notas', c.notas, 'ancho')}</dl>
   <div class="sec-cab"><h2>Mascotas</h2><button class="btn btn-linea btn-sm" data-a="mascota">Añadir mascota</button></div>
   <div class="mascotas">${c.mascotas.map(m => { const p = c.historial.filter(x => x.tipo === 'Peso' && x.mascota === m.id).sort((a, b) => a.fecha.localeCompare(b.fecha)), u = p.at(-1), a = p.at(-2), dif = u && a ? Math.round((u.peso - a.peso) * 100) / 100 : 0;
-    return `<article class="masc"><div class="sec-cab"><h3>${esc(m.nombre)}</h3><button class="x" data-a="mascota" data-m="${esc(m.id)}">Editar<span class="oculto"> a ${esc(m.nombre)}</span></button></div><p>${esc([m.especie, m.raza, m.sexo, edad(m.nac)].filter(Boolean).join(', '))}</p>${m.alergias ? `<p class="alergia"><b>Alergias:</b> ${esc(m.alergias)}</p>` : ''}<dl>${dato('Peso', u ? `${u.peso.toLocaleString('es-ES')} kg${dif ? ` (${dif > 0 ? '+' : '−'}${Math.abs(dif).toLocaleString('es-ES')} desde ${fecha(a.fecha)})` : ''}` : '')}${dato('Qué come', m.dieta)}${dato('Medicación', m.medicacion)}${dato('Esterilizado', m.ester)}${dato('Nº de chip', m.chip)}${dato('Veterinario', m.veterinario)}${dato('En la peluquería', m.caracter)}</dl></article>`; }).join('') || '<p>Todavía no hay mascotas en esta ficha.</p>'}</div>
+    return `<article class="masc"><label class="foto"><input type="file" accept="image/*" data-foto="${esc(m.id)}" class="oculto"><span class="foto-m">${imagen(m.foto)}</span><span class="foto-t">${m.foto ? 'Cambiar foto' : 'Añadir foto'}<span class="oculto"> de ${esc(m.nombre)}</span></span></label><div class="sec-cab"><h3>${esc(m.nombre)}</h3><button class="x" data-a="mascota" data-m="${esc(m.id)}">Editar<span class="oculto"> a ${esc(m.nombre)}</span></button></div><p>${esc([m.especie, m.raza, m.sexo, edad(m.nac)].filter(Boolean).join(', '))}</p>${m.alergias ? `<p class="alergia"><b>Alergias:</b> ${esc(m.alergias)}</p>` : ''}<dl>${dato('Peso', u ? `${u.peso.toLocaleString('es-ES')} kg${dif ? ` (${dif > 0 ? '+' : '−'}${Math.abs(dif).toLocaleString('es-ES')} desde ${fecha(a.fecha)})` : ''}` : '')}${dato('Qué come', m.dieta)}${dato('Medicación', m.medicacion)}${dato('Esterilizado', m.ester)}${dato('Nº de chip', m.chip)}${dato('Veterinario', m.veterinario)}${dato('En la peluquería', m.caracter)}</dl></article>`; }).join('') || '<p>Todavía no hay mascotas en esta ficha.</p>'}</div>
   <div class="sec-cab"><h2>Lo que compra</h2></div>
   ${compras.length ? `<dl class="fila grande">${dato('Gasto total', euro(gasto))}${dato('Compras', compras.length)}${dato('Última', fecha(ult))}</dl><div class="doble"><div><h3>Lo que más se lleva</h3><ul class="simple">${top.map(([n, k]) => `<li><span>${esc(n)}</span><b>${k}</b></li>`).join('') || '<li>Sin productos apuntados</li>'}</ul></div><div><h3>Cuándo le toca</h3><ul class="simple">${rep.map(r => `<li><span>${esc(r.nombre)}, cada ${r.cada} días</span><b>${fecha(r.toca)}</b></li>`).join('') || '<li>Hacen falta dos compras del mismo producto</li>'}</ul></div></div>` : '<p>Aún no ha comprado nada.</p>'}
   <div class="sec-cab"><h2>Historial</h2><button class="btn btn-sm" data-a="apunte">Añadir al historial</button></div>
@@ -53,12 +66,13 @@ $('#l-avisos').onclick = e => { const i = e.target.closest('[data-ir]'), o = e.t
 
 /* Formularios: [nombre, etiqueta, tipo, opciones, obligatorio] */
 const CLIENTE = [['nombre', 'Nombre y apellidos', 'text', 0, 1], ['tel', 'Teléfono', 'tel', 0, 1], ['email', 'Email', 'email'], ['zona', 'Zona o dirección', 'text'], ['contacto', 'Cómo prefiere que le avises', 'select', ['', 'WhatsApp', 'Llamada', 'Email']], ['notas', 'Notas del cliente', 'textarea']];
-const MASCOTA = [['nombre', 'Nombre', 'text', 0, 1], ['especie', 'Animal', 'select', ['Perro', 'Gato', 'Ave', 'Otro']], ['raza', 'Raza', 'text'], ['sexo', 'Sexo', 'select', ['', 'Hembra', 'Macho']], ['nac', 'Fecha de nacimiento', 'date'], ['ester', 'Esterilizado', 'select', ['', 'Sí', 'No']], ['chip', 'Número de chip', 'text'], ['veterinario', 'Su veterinario', 'text'], ['alergias', 'Alergias', 'text'], ['medicacion', 'Medicación', 'text'], ['dieta', 'Qué come ahora', 'text'], ['caracter', 'Carácter y peluquería', 'textarea']];
+const MASCOTA = [['nombre', 'Nombre', 'text', 0, 1], ['especie', 'Animal', 'select', ['Perro', 'Gato', 'Ave', 'Otro']], ['raza', 'Raza', 'text'], ['sexo', 'Sexo', 'select', ['', 'Hembra', 'Macho']], ['nac', 'Fecha de nacimiento', 'date'], ['ester', 'Esterilizado', 'select', ['', 'Sí', 'No']], ['chip', 'Número de chip', 'text'], ['veterinario', 'Su veterinario', 'text'], ['alergias', 'Alergias', 'text'], ['medicacion', 'Medicación', 'text'], ['dieta', 'Qué come ahora', 'text'], ['caracter', 'Carácter y peluquería', 'textarea'], ['foto', 'Foto', 'foto']];
 const CONS = ['consent', 'El cliente ha dado permiso para guardar sus datos', 'checkbox', 0, 1];
 const pre = (p, l) => l.map(([n, ...r]) => [p + n, ...r]), hoyMax = n => n.endsWith('nac') || n === 'fecha' ? ` max="${F.dia(0)}"` : '';
 let alGuardar, alBorrar;
 function campo([n, t, ty, op, ob], v = '') {
   if (ty === 'titulo') return `<h3>${t}</h3>`;
+  if (ty === 'foto') return `<div class="ancho foto-f"><input type="hidden" name="${n}" value="${esc(v)}"><span class="foto-m">${imagen(v)}</span><label class="btn btn-linea btn-sm">Elegir o hacer foto<input type="file" accept="image/*" class="oculto" data-elige></label><button type="button" class="x" data-quita${v ? '' : ' hidden'}>Quitar foto</button></div>`;
   if (ty === 'checkbox') return `<label class="check"><input type="checkbox" name="${n}"${v ? ' checked' : ''}${ob ? ' required' : ''}>${t}</label>`;
   const r = ob ? ' required' : '', dentro = ty === 'select' ? `<select name="${n}">${op.map(o => { const [k, x] = Array.isArray(o) ? o : [o, o || 'Sin indicar']; return `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(x)}</option>`; }).join('')}</select>` : ty === 'textarea' ? `<textarea name="${n}" rows="2" maxlength="600">${esc(v)}</textarea>` : `<input type="${ty}" name="${n}" value="${esc(v)}" maxlength="120" autocomplete="off"${ty === 'text' && op === 'num' ? ' inputmode="decimal"' : ''}${r}${hoyMax(n)}>`;
   return `<label class="${ty === 'textarea' ? 'ancho' : ''}" data-campo="${n}">${t}${ob || ['n', 'peso', 'otro'].includes(n) || (ty === 'select' && op[0] !== '') ? '' : ' <small>(opcional)</small>'}${dentro}</label>`;
@@ -67,6 +81,14 @@ function formulario(titulo, campos, v, ok, borrar) {
   $('#d-tit').textContent = titulo; $('#d-campos').innerHTML = campos.map(c => campo(c, v[c[0]])).join(''); $('#d-error').textContent = '';
   alGuardar = ok; alBorrar = borrar; $('#d-borrar').hidden = !borrar; $('#dlg').showModal(); $('#dlg').scrollTop = 0;
 }
+const ponFoto = (caja, f) => { caja.querySelector('[type=hidden]').value = f; caja.querySelector('.foto-m').innerHTML = imagen(f); caja.querySelector('[data-quita]').hidden = !f; };
+$('#d-campos').addEventListener('change', async e => {
+  if (!e.target.matches('[data-elige]') || !e.target.files[0]) return;
+  const caja = e.target.closest('.foto-f'), b = $('#d-form .acciones .btn'); b.disabled = true; $('#d-error').textContent = '';
+  try { ponFoto(caja, await reduce(e.target.files[0])); } catch { $('#d-error').textContent = MAL; }
+  e.target.value = ''; b.disabled = false;
+});
+$('#d-campos').addEventListener('click', e => { if (e.target.matches('[data-quita]')) { ponFoto(e.target.closest('.foto-f'), ''); $('#d-campos [data-elige]').focus(); } });
 $('#d-x').onclick = () => $('#dlg').close();
 $('#d-form').onsubmit = e => { e.preventDefault(); const d = Object.fromEntries([...new FormData(e.target)].map(([k, v]) => [k, v.trim()])); const er = alGuardar(d); if (er) { $('#d-error').textContent = er; return; } $('#dlg').close(); };
 $('#d-borrar').onclick = () => { if (alBorrar()) $('#dlg').close(); };
@@ -98,6 +120,12 @@ function apunte(c) {
   const aj = () => { const t = fm.tipo.value; ve('prod', t === 'Compra'); ve('otro', t === 'Compra' && fm.prod.value === 'otro'); ve('n', t === 'Compra'); ve('importe', t === 'Compra' || t === 'Peluquería'); ve('peso', t === 'Peso'); ve('proxima', t === 'Peluquería' || t === 'Salud'); };
   fm.tipo.onchange = () => { aj(); t0(); }; const t0 = () => fm.tipo.value === 'Compra' ? precio() : fm.importe.value = ''; fm.prod.onchange = () => { aj(); precio(); }; fm.n.oninput = precio; aj(); t0();
 }
+$('#detalle').addEventListener('change', async e => {
+  const f = e.target.dataset.foto && e.target.files[0]; if (!f) return;
+  const c = cli(), m = c.mascotas.find(x => x.id === e.target.dataset.foto), antes = m.foto;
+  let n; try { n = await reduce(f); } catch { dicho(MAL); return; }
+  m.foto = n; if (F.guardar()) { pinta(); dicho(`Foto de ${m.nombre} guardada.`); } else { m.foto = antes; dicho(LLENO); }
+});
 $('#detalle').addEventListener('change', e => { if (e.target.id === 'h-mas') mas = e.target.value; else if (e.target.id === 'h-tipo') tipo = e.target.value; else return; const i = e.target.id; detalle(); $('#' + i).focus(); });
 $('#detalle').addEventListener('click', e => {
   const b = e.target.closest('[data-a]'), c = cli(); if (!b) return; const a = b.dataset.a;
@@ -116,7 +144,7 @@ $('#csv').onclick = () => { const q = v => { v = String(v ?? ''); if (/^[=+\-@\t
   F.leer().forEach(c => { const o = m => [c.nombre, c.tel, c.zona, m?.nombre, m?.especie]; if (!c.historial.length) (c.mascotas.length ? c.mascotas : [null]).forEach(m => f.push([...o(m), '', '', '', ''])); c.historial.forEach(h => f.push([...o(c.mascotas.find(m => m.id === h.mascota)), h.fecha, h.tipo, [...(h.lineas || []).map(l => `${l.n} × ${l.nombre}, ${l.formato}`), h.peso ? h.peso.toLocaleString('es-ES') + ' kg' : '', h.texto].filter(Boolean).join('. '), h.importe ? h.importe.toFixed(2).replace('.', ',') : ''])); });
   baja(`fichas-${F.dia(0)}.csv`, '\ufeff' + f.map(r => r.map(q).join(';')).join('\r\n'), 'text/csv'); };
 $('#importar').onchange = async e => { const a = e.target.files[0]; e.target.value = ''; if (!a) return; try { const l = JSON.parse(await a.text()), s = v => typeof v === 'string', D = /^\d{4}-\d\d-\d\d$/;
-    if (!Array.isArray(l) || !l.every(c => s(c.id) && s(c.nombre) && Array.isArray(c.mascotas) && c.mascotas.every(m => s(m.id) && s(m.nombre)) && Array.isArray(c.historial) && c.historial.every(h => s(h.id) && D.test(h.fecha) && TIPOS.includes(h.tipo) && (h.lineas || []).every(x => s(x.nombre) && Number.isFinite(x.n)) && (h.peso === undefined || Number.isFinite(h.peso))))) throw 0;
+    if (!Array.isArray(l) || !l.every(c => s(c.id) && s(c.nombre) && Array.isArray(c.mascotas) && c.mascotas.every(m => s(m.id) && s(m.nombre) && (!m.foto || /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.foto))) && Array.isArray(c.historial) && c.historial.every(h => s(h.id) && D.test(h.fecha) && TIPOS.includes(h.tipo) && (h.lineas || []).every(x => s(x.nombre) && Number.isFinite(x.n)) && (h.peso === undefined || Number.isFinite(h.peso))))) throw 0;
     if (!confirm(`¿Cambiar las fichas actuales por las ${l.length} de la copia?`)) return; F.cambiar(l); sel = null; guarda('Copia recuperada.'); } catch { dicho('Ese archivo no es una copia válida.'); } };
 $('#reiniciar').onclick = () => { if (confirm('¿Borrar las fichas de este navegador y volver a los ejemplos? No se puede deshacer.')) { F.reiniciar(); sel = null; pinta(); dicho('Has vuelto a los ejemplos.'); } };
 if (!cli()) sel = innerWidth > 900 ? F.leer()[0]?.id : null;

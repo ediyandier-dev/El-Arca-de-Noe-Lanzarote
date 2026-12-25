@@ -21,3 +21,9 @@
 @media(max-width:560px){#d-campos{grid-template-columns:minmax(0,1fr)}.formu{padding:18px}}
 @media print{.demo,.barra,.vistas,.lista,.acciones,.h-filtros,.dicho,.atras,.gestion .btn,.gestion .x{display:none!important}.panel-g{display:block;padding:0}.gestion{background:#fff}.masc{border:1px solid #999;break-inside:avoid}.historial li{break-inside:avoid}}
 .gestion .barra .btn-sm{display:inline-flex}
+/* Fotos de mascota */
+.foto-m{display:grid;place-items:center;overflow:hidden;background:#cfe3a8;border-radius:16px;flex:none}.foto-m img,.cara img{width:100%;height:100%;object-fit:cover;display:block}.foto-m svg,.cara svg{width:50%;height:50%;fill:var(--verde)}
+.foto{position:relative;display:flex;align-items:center;gap:16px;margin-bottom:16px;cursor:pointer;width:fit-content}.foto .foto-m{width:128px;height:128px}.foto-t{font-weight:600;text-decoration:underline;text-underline-offset:4px}.foto:focus-within{outline:3px solid var(--mar);outline-offset:4px;border-radius:16px}
+.foto-f{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.foto-f .foto-m{width:96px;height:96px}.foto-f label{position:relative}.foto-f label:focus-within{outline:3px solid var(--mar);outline-offset:3px}
+.lista li button{display:flex;align-items:center;gap:12px}.lista li .cara{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:12px;overflow:hidden;background:#cfe3a8}.quien{min-width:0}
+@media print{.foto-t{display:none}}
