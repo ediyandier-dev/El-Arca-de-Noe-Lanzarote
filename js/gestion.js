@@ -36,10 +36,10 @@ function detalle() {
   if (!c) { D.innerHTML = '<div class="hueco"><h1>Elige una ficha</h1><p>O crea una nueva con el botón de arriba.</p></div>'; return; }
   const compras = c.historial.filter(h => h.tipo === 'Compra'), gasto = c.historial.reduce((s, h) => s + (+h.importe || 0), 0), ult = compras.map(h => h.fecha).sort().at(-1);
   const cuenta = {}; compras.forEach(h => (h.lineas || []).forEach(x => cuenta[x.nombre] = (cuenta[x.nombre] || 0) + x.n));
-  const top = Object.entries(cuenta).sort((a, b) => b[1] - a[1]).slice(0, 5), rep = F.reposicion(c), t = F.tel(c.tel), llama = !c.muestra && t.length >= 9;
+  const top = Object.entries(cuenta).sort((a, b) => b[1] - a[1]).slice(0, 5), rep = F.reposicion(c), t = F.movil(c.tel);
   const h = c.historial.filter(x => (mas === 'todas' || x.mascota === mas) && (!tipo || x.tipo === tipo)).map((x, i) => [x, i]).sort((a, b) => b[0].fecha.localeCompare(a[0].fecha) || b[1] - a[1]).map(x => x[0]);
   D.innerHTML = `<button class="x atras" data-a="atras">Todas las fichas</button>
-  <div class="f-cab"><div><h1>${esc(c.nombre)}</h1><p>Cliente desde ${fecha(c.alta)}${c.muestra ? '. Ficha de ejemplo' : ''}</p></div><div class="acciones">${llama ? `<a class="btn btn-sm" href="tel:+34${t.slice(-9)}">Llamar</a><a class="btn btn-linea btn-sm" href="https://wa.me/34${t.slice(-9)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}<a class="btn btn-linea btn-sm" href="cita.html?cliente=${encodeURIComponent(c.id)}">Dar cita</a><button class="btn btn-linea btn-sm" data-a="editar">Editar</button><button class="btn btn-linea btn-sm" data-a="imprimir">Imprimir</button></div></div>
+  <div class="f-cab"><div><h1>${esc(c.nombre)}</h1><p>Cliente desde ${fecha(c.alta)}${c.muestra ? '. Ficha de ejemplo' : ''}</p></div><div class="acciones">${t ? `<a class="btn btn-sm" href="tel:+${t}">Llamar</a>` : ''}<button class="btn btn-linea btn-sm" data-a="wa">WhatsApp</button><a class="btn btn-linea btn-sm" href="cita.html?cliente=${encodeURIComponent(c.id)}">Dar cita</a><button class="btn btn-linea btn-sm" data-a="editar">Editar</button><button class="btn btn-linea btn-sm" data-a="imprimir">Imprimir</button></div></div>
   <dl class="fila">${dato('Teléfono', c.tel)}${dato('Email', c.email)}${dato('Zona', c.zona)}${dato('Prefiere', c.contacto)}<div><dt>Permiso para guardar sus datos</dt><dd>${c.consent ? 'Sí, ' + fecha(c.consent) : '<span class="ojo-a">Falta</span>'}</dd></div>${dato('Notas', c.notas, 'ancho')}</dl>
   <div class="sec-cab"><h2>Mascotas</h2><button class="btn btn-linea btn-sm" data-a="mascota">Añadir mascota</button></div>
   <div class="mascotas">${c.mascotas.map(m => { const p = c.historial.filter(x => x.tipo === 'Peso' && x.mascota === m.id).sort((a, b) => a.fecha.localeCompare(b.fecha)), u = p.at(-1), a = p.at(-2), dif = u && a ? Math.round((u.peso - a.peso) * 100) / 100 : 0;
@@ -54,12 +54,33 @@ const TIPOS = ['Compra', 'Peluquería', 'Peso', 'Salud', 'Nota'], TODOS = ['Cita
 function avisos() {
   const l = F.avisos(); $('#n-avisos').textContent = l.length;
   const cu = n => n < -1 ? `Hace ${-n} días` : n === -1 ? 'Ayer' : n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`;
-  $('#l-avisos').innerHTML = l.map(a => `<li class="${a.en < 0 ? 'tarde' : ''}"><div class="cu"><b>${cu(a.en)}</b><span>${fecha(a.fecha)}</span></div><div><b>${esc(a.tipo)}${a.m ? ', ' + esc(a.m) : ''}</b><p>${esc(a.texto)}</p><p>${esc(a.c.nombre)}</p></div><div class="acciones"><button class="btn btn-linea btn-sm" data-ir="${esc(a.c.id)}">Ver ficha</button><button class="btn btn-sm" data-ok="${esc(a.k)}" data-c="${esc(a.c.id)}">Hecho</button></div></li>`).join('') || '<li><p>No hay nada pendiente en los próximos 14 días.</p></li>';
+  $('#l-avisos').innerHTML = l.map(a => `<li class="${a.en < 0 ? 'tarde' : ''}"><div class="cu"><b>${cu(a.en)}</b><span>${fecha(a.fecha)}</span></div><div><b>${esc(a.tipo)}${a.m ? ', ' + esc(a.m) : ''}</b><p>${esc(a.texto)}</p><p>${esc(a.c.nombre)}</p></div><div class="acciones"><button class="btn btn-linea btn-sm" data-ir="${esc(a.c.id)}">Ver ficha</button><button class="btn btn-linea btn-sm" data-wa="${esc(a.k)}" data-c="${esc(a.c.id)}">WhatsApp</button><button class="btn btn-sm" data-ok="${esc(a.k)}" data-c="${esc(a.c.id)}">Hecho</button></div></li>`).join('') || '<li><p>No hay nada pendiente en los próximos 14 días.</p></li>';
+}
+/* Mensajes de WhatsApp: se preparan con los datos de la ficha y se pueden retocar antes de abrir el chat */
+function mensajes(c) {
+  const hola = `Hola, ${c.nombre.split(' ')[0]}.`, firma = '\n\nEl Arca de Noé, Arrecife', r = [], hoy = F.dia(0);
+  F.citas().filter(x => x.c === c && x.h.fecha >= hoy).forEach(({ h, m }) => r.push([h.id, `Recordar la cita de ${m?.nombre || 'su mascota'}`, `${hola} Te recordamos la cita de ${m?.nombre || 'tu mascota'}: ${h.servicio.toLowerCase()}, el ${new Date(h.fecha + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}, a las ${F.hora(h.inicio)}. Estamos en la calle Elguinaguaria, 7. Si no puedes venir, avísanos y buscamos otra hora.${firma}`]));
+  F.avisos().filter(a => a.c === c).forEach(a => {
+    const m = a.m || 'tu mascota', x = { 'Reposición': [`Reponer: ${a.texto.split(', cada ')[0]}`, `A ${m} se le puede estar acabando: ${a.texto.split(', cada ')[0].toLowerCase()}. ¿Te lo apartamos?`], 'Peluquería': [`Peluquería de ${m}`, `A ${m} ya le va tocando peluquería. Elige día y hora aquí: ${new URL('cita.html', location.href.split(/[?#]/)[0]).href}`], 'Salud': [`Salud de ${m}`, `Tenemos apuntado que a ${m} le toca pronto: ${a.texto.replace(/\.$/, '')}. Confírmalo con su veterinario.`], 'Cumpleaños': [`Cumpleaños de ${m}`, a.en === 0 ? `¡Hoy es el cumpleaños de ${m}! Dale un achuchón de nuestra parte.` : a.en > 0 ? `¡Se acerca el cumpleaños de ${m}! Es el ${new Date(a.fecha + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}. Dale un achuchón de nuestra parte.` : `¡Felicidades atrasadas a ${m}! Dale un achuchón de nuestra parte.`] }[a.tipo];
+    if (x) r.push([a.k, x[0], `${hola} ${x[1]}${firma}`]);
+  });
+  const n = c.mascotas.map(m => m.nombre), y = n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n.at(-1)}` : n[0];
+  r.push(['libre', 'Saludo', `${hola} Te escribimos de El Arca de Noé, en Arrecife. ${y ? `¿Qué tal ${n.length > 1 ? 'están' : 'está'} ${y}?` : '¿Qué tal todo?'}`]);
+  return r;
+}
+function whatsapp(c, k) {
+  const l = mensajes(c), y = l.find(x => x[0] === k) || l[0], t = F.movil(c.tel);
+  formulario(`WhatsApp a ${c.nombre}`, [['motivo', 'Motivo', 'select', l.map(x => [x[0], x[1]])], ['mensaje', 'Mensaje. Puedes cambiarlo', 'textarea', 0, 1]], { motivo: y[0], mensaje: y[2] }, d => {
+    if (!t) return c.muestra ? 'Es una ficha de ejemplo y no tiene un teléfono de verdad. Pruébalo con una ficha tuya.' : F.TEL_MAL;
+    if (!d.mensaje) return 'Escribe el mensaje.';
+    open(`https://wa.me/${t}?text=${encodeURIComponent(d.mensaje)}`, '_blank', 'noopener');
+  }, null, 'Abrir WhatsApp');
+  const f = $('#d-form'); f.mensaje.rows = 7; f.motivo.onchange = () => f.mensaje.value = l.find(x => x[0] === f.motivo.value)[2];
 }
 function agenda() {
   const l = F.citas(), hoy = F.dia(0); $('#n-citas').textContent = l.length;
   const g = {}; l.forEach(x => (g[x.h.fecha] ||= []).push(x));
-  $('#l-agenda').innerHTML = Object.entries(g).map(([f, xs]) => { const t = new Date(f + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return `<section class="dia-a"><h2>${f === hoy ? 'Hoy, ' : f === F.dia(1) ? 'Mañana, ' : ''}${f <= F.dia(1) && f >= hoy ? t : t[0].toUpperCase() + t.slice(1)}${f < hoy ? ' <small>sin cerrar</small>' : ''}</h2><ul>${xs.map(({ c, h, m }) => `<li><div class="cu"><b>${F.hora(h.inicio)}</b><span>hasta las ${F.hora(h.inicio + h.min)}</span></div><div class="con-cara"><span class="cara">${imagen(m?.foto)}</span><div><b>${esc(m?.nombre || 'Mascota')}, ${esc(h.servicio)}</b><p>${esc(c.nombre)}, ${esc(c.tel)}</p>${m?.caracter ? `<p>${esc(m.caracter)}</p>` : ''}${h.texto ? `<p>Nos dice: ${esc(h.texto)}</p>` : ''}${m?.alergias ? `<p class="ojo-a"><b>Alergias:</b> ${esc(m.alergias)}</p>` : ''}</div></div><div class="acciones"><button class="btn btn-linea btn-sm" data-ir="${esc(c.id)}">Ver ficha</button><button class="btn btn-linea btn-sm" data-anula="${esc(h.id)}">Cancelar</button><button class="btn btn-sm" data-hecha="${esc(h.id)}">Terminada</button></div></li>`).join('')}</ul></section>`; }).join('') || '<p>No hay citas. Cuando alguien reserve, aparecerá aquí.</p>';
+  $('#l-agenda').innerHTML = Object.entries(g).map(([f, xs]) => { const t = new Date(f + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }); return `<section class="dia-a"><h2>${f === hoy ? 'Hoy, ' : f === F.dia(1) ? 'Mañana, ' : ''}${f <= F.dia(1) && f >= hoy ? t : t[0].toUpperCase() + t.slice(1)}${f < hoy ? ' <small>sin cerrar</small>' : ''}</h2><ul>${xs.map(({ c, h, m }) => `<li><div class="cu"><b>${F.hora(h.inicio)}</b><span>hasta las ${F.hora(h.inicio + h.min)}</span></div><div class="con-cara"><span class="cara">${imagen(m?.foto)}</span><div><b>${esc(m?.nombre || 'Mascota')}, ${esc(h.servicio)}</b><p>${esc(c.nombre)}, ${esc(c.tel)}</p>${m?.caracter ? `<p>${esc(m.caracter)}</p>` : ''}${h.texto ? `<p>Nos dice: ${esc(h.texto)}</p>` : ''}${m?.alergias ? `<p class="ojo-a"><b>Alergias:</b> ${esc(m.alergias)}</p>` : ''}</div></div><div class="acciones"><button class="btn btn-linea btn-sm" data-ir="${esc(c.id)}">Ver ficha</button><button class="btn btn-linea btn-sm" data-wa="${esc(h.id)}" data-c="${esc(c.id)}">WhatsApp</button><button class="btn btn-linea btn-sm" data-anula="${esc(h.id)}">Cancelar</button><button class="btn btn-sm" data-hecha="${esc(h.id)}">Terminada</button></div></li>`).join('')}</ul></section>`; }).join('') || '<p>No hay citas. Cuando alguien reserve, aparecerá aquí.</p>';
 }
 $('#l-agenda').onclick = e => {
   const i = e.target.closest('[data-ir]'), k = e.target.closest('[data-anula],[data-hecha]'); if (i) return abre(i.dataset.ir); if (!k) return;
@@ -75,6 +96,7 @@ const vista = v => { ['fichas', 'agenda', 'avisos'].forEach(x => $('#v-' + x).hi
 const abre = id => { sel = id; mas = 'todas'; tipo = ''; vista('fichas'); pinta(); scrollTo(0, 0); $('#detalle').focus({ preventScroll: true }); };
 $$('[data-vista]').forEach(b => b.onclick = () => vista(b.dataset.vista));
 $('#buscar').oninput = lista;
+['#l-agenda', '#l-avisos'].forEach(s => $(s).addEventListener('click', e => { const b = e.target.closest('[data-wa]'); if (b) whatsapp(F.leer().find(c => c.id === b.dataset.c), b.dataset.wa); }));
 $('#clientes').onclick = e => { const b = e.target.closest('[data-c]'); if (b) abre(b.dataset.c); };
 $('#l-avisos').onclick = e => { const i = e.target.closest('[data-ir]'), o = e.target.closest('[data-ok]'); if (i) abre(i.dataset.ir); if (o) { const c = F.leer().find(x => x.id === o.dataset.c); (c.hechos ||= []).push(o.dataset.ok); guarda('Aviso hecho.'); } };
 
@@ -91,7 +113,8 @@ function campo([n, t, ty, op, ob], v = '') {
   const r = ob ? ' required' : '', dentro = ty === 'select' ? `<select name="${n}">${op.map(o => { const [k, x] = Array.isArray(o) ? o : [o, o || 'Sin indicar']; return `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(x)}</option>`; }).join('')}</select>` : ty === 'textarea' ? `<textarea name="${n}" rows="2" maxlength="600">${esc(v)}</textarea>` : `<input type="${ty}" name="${n}" value="${esc(v)}" maxlength="120" autocomplete="off"${ty === 'text' && op === 'num' ? ' inputmode="decimal"' : ''}${r}${hoyMax(n)}>`;
   return `<label class="${ty === 'textarea' ? 'ancho' : ''}" data-campo="${n}">${t}${ob || ['n', 'peso', 'otro'].includes(n) || (ty === 'select' && op[0] !== '') ? '' : ' <small>(opcional)</small>'}${dentro}</label>`;
 }
-function formulario(titulo, campos, v, ok, borrar) {
+function formulario(titulo, campos, v, ok, borrar, boton = 'Guardar') {
+  $('#d-form .acciones .btn').textContent = boton;
   $('#d-tit').textContent = titulo; $('#d-campos').innerHTML = campos.map(c => campo(c, v[c[0]])).join(''); $('#d-error').textContent = '';
   alGuardar = ok; alBorrar = borrar; $('#d-borrar').hidden = !borrar; $('#dlg').showModal(); $('#dlg').scrollTop = 0;
 }
@@ -107,7 +130,7 @@ $('#d-x').onclick = () => $('#dlg').close();
 $('#d-form').onsubmit = e => { e.preventDefault(); const d = Object.fromEntries([...new FormData(e.target)].map(([k, v]) => [k, v.trim()])); const er = alGuardar(d); if (er) { $('#d-error').textContent = er; return; } $('#dlg').close(); };
 $('#d-borrar').onclick = () => { if (alBorrar()) $('#dlg').close(); };
 const sin = (d, p) => Object.fromEntries(Object.entries(d).filter(([k]) => k.startsWith(p)).map(([k, v]) => [k.slice(p.length), v]));
-const telMal = (t, yo) => F.tel(t).length < 9 ? 'El teléfono tiene que llevar 9 cifras.' : F.leer().find(c => c.id !== yo && F.tel(c.tel) === F.tel(t)) ? 'Ya hay una ficha con ese teléfono. Búscala y añade ahí la mascota.' : '';
+const telMal = (t, yo) => !F.movil(t) ? F.TEL_MAL : F.leer().find(c => c.id !== yo && F.tel(c.tel) === F.tel(t)) ? 'Ya hay una ficha con ese teléfono. Búscala y añade ahí la mascota.' : '';
 
 $('#nuevo').onclick = () => formulario('Nueva ficha', [['', 'Cliente', 'titulo'], ...pre('c_', CLIENTE), ['', 'Su mascota', 'titulo'], ...pre('m_', MASCOTA), ['peso', 'Peso en kg, si lo sabes', 'text', 'num'], CONS], {}, d => {
   const er = telMal(d.c_tel); if (er) return er; const kg = num(d.peso); if (d.peso && !(kg > 0 && kg < 200)) return 'Revisa el peso.';
@@ -145,6 +168,7 @@ $('#detalle').addEventListener('click', e => {
   const b = e.target.closest('[data-a]'), c = cli(); if (!b) return; const a = b.dataset.a;
   if (a === 'atras') { sel = null; pinta(); scrollTo(0, 0); }
   if (a === 'imprimir') print();
+  if (a === 'wa') whatsapp(c);
   if (a === 'apunte') apunte(c);
   if (a === 'editar') formulario('Editar cliente', [...CLIENTE, CONS], c, d => { const er = c.muestra ? '' : telMal(d.tel, c.id); if (er) return er; delete d.consent; Object.assign(c, d, { consent: c.consent || F.dia(0) }); guarda('Ficha guardada.'); }, () => { if (!confirm(`¿Borrar la ficha de ${c.nombre} con sus mascotas y todo su historial? No se puede deshacer.`)) return false; F.cambiar(F.leer().filter(x => x !== c)); sel = null; guarda('Ficha borrada.'); return true; });
   if (a === 'mascota') { const m = c.mascotas.find(x => x.id === b.dataset.m); formulario(m ? `Editar a ${m.nombre}` : 'Añadir mascota', MASCOTA, m || {}, d => { m ? Object.assign(m, d) : c.mascotas.push({ id: F.id(), ...d }); guarda('Mascota guardada.'); }, m && (() => { if (!confirm(`¿Borrar a ${m.nombre} y su historial? No se puede deshacer.`)) return false; c.mascotas = c.mascotas.filter(x => x !== m); c.historial = c.historial.filter(h => h.mascota !== m.id); mas = 'todas'; guarda('Mascota borrada.'); return true; })); }

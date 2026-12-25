@@ -42,7 +42,7 @@ f.addEventListener('submit', e => {
   e.preventDefault(); if (inicio === null) return;
   const d = Object.fromEntries(['nombre', 'telefono', 'mascota', 'raza', 'texto'].map(k => [k, f[k].value.trim()])), s = serv();
   if (!d.nombre || !d.mascota) { $('#error').textContent = 'Escribe tu nombre y el de tu animal.'; return; }
-  if (F.tel(d.telefono).length !== 9) { $('#error').textContent = 'El teléfono tiene que llevar 9 cifras.'; f.telefono.focus(); return; }
+  if (!F.movil(d.telefono)) { $('#error').textContent = F.TEL_MAL; f.telefono.focus(); return; }
   const r = F.reserva({ ...d, especie: f.especie.value, fecha, inicio, min: s.min, servicio: s.n, precio: s.precio });
   if (!r) { dias(); horas(); resumen(); $('#error').textContent = 'Esa hora ya no está libre. Elige otra.'; return; }
   hecha = { ...r, fecha, inicio, min: s.min, titulo: `${d.mascota}: ${s.n}` };

@@ -19,7 +19,10 @@ const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dia = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return iso(d); };
 const dias = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
-const tel = t => String(t || '').replace(/\D/g, '').replace(/^(00)?34(?=\d{9}$)/, '');
+const tel = t => String(t || '').replace(/\D/g, '').replace(/^00/, '').replace(/^34(?=\d{9}$)/, '');
+/* Número con prefijo, solo cifras. Sin prefijo se entiende que es español. Vacío si no es válido */
+const movil = t => { const s = String(t || '').trim(), n = s.replace(/\D/g, ''); if (/^(\+|00)/.test(s)) { const i = n.replace(/^00/, ''); return i.startsWith('34') ? (/^34[6-9]\d{8}$/.test(i) ? i : '') : /^[1-9]\d{7,14}$/.test(i) ? i : ''; } return /^[6-9]\d{8}$/.test(n) ? '34' + n : /^34[6-9]\d{8}$/.test(n) ? n : ''; };
+const TEL_MAL = 'Revisa el teléfono: 9 cifras, o con su prefijo (+44…) si es de fuera.';
 const linea = (pid, i, n = 1) => { const p = P.find(x => x.id === pid); return { pid, nombre: p.nombre, formato: p.formatos[i][0], n, precio: p.formatos[i][1] }; };
 const compra = (f, m, ...l) => ({ id: id(), fecha: dia(f), tipo: 'Compra', mascota: m, texto: '', lineas: l, importe: l.reduce((s, x) => s + x.n * x.precio, 0) });
 const nota = (f, tipo, m, texto, x = {}) => ({ id: id(), fecha: dia(f), tipo, mascota: m, texto, ...x });
@@ -97,5 +100,5 @@ function avisos() {
   });
   return r.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
-return { leer, guardar, cambiar, reiniciar, pedido, reposicion, avisos, id, dia, dias, tel, linea, hora, jornada, libres, citas, reserva, anula };
+return { leer, guardar, cambiar, reiniciar, pedido, reposicion, avisos, id, dia, dias, tel, movil, TEL_MAL, linea, hora, jornada, libres, citas, reserva, anula };
 })();

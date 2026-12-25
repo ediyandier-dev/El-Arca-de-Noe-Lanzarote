@@ -97,7 +97,7 @@ $('#dia').onchange = horas; horas();
 $('#cliente').addEventListener('submit', e => {
   e.preventDefault();
   const d = Object.fromEntries([...new FormData(e.target)].map(([k, v]) => [k, v.trim()]));
-  $('#e-cli').textContent = !d.nombre || !d.mascota ? 'Escribe tu nombre y el de tu animal.' : Fichas.tel(d.telefono).length !== 9 ? 'El teléfono tiene que llevar 9 cifras.' : '';
+  $('#e-cli').textContent = !d.nombre || !d.mascota ? 'Escribe tu nombre y el de tu animal.' : !Fichas.movil(d.telefono) ? Fichas.TEL_MAL : '';
   if ($('#e-cli').textContent) return;
   const r = Fichas.pedido({ ...d, lineas: carga.map(x => ({ ...Fichas.linea(x.id, x.i, x.n) })), recogida: `${$('#dia').value}. ${$('#hora').value}` });
   $('#r-ficha').textContent = `La compra de ${d.mascota} ya está en su ficha.`; $('#r-ir').href = `gestion.html?cliente=${encodeURIComponent(r.cliente)}`; e.target.reset();
