@@ -1,1 +1,9 @@
-# El-Arca-de-Noe-Lanzarote
+# El Arca de Noé Lanzarote
+
+Web de la tienda de animales y peluquería canina y felina de Arrecife. HTML, CSS y JS, sin compilación.
+
+- `js/app.js`: pon el WhatsApp en `CONFIG.whatsapp` y el formulario enviará por ahí.
+- `css/styles.css`: los colores de marca están en el primer bloque.
+- `index.html`: quita la etiqueta `noindex` cuando los datos estén confirmados.
+
+Pendiente de confirmar con la tienda: horario, teléfono, dirección, año de inicio, WhatsApp, logo en grande y fotos.
