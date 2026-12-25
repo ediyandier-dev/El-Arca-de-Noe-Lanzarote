@@ -1,5 +1,5 @@
 /* DATOS QUE FALTAN: rellena el WhatsApp (con 34 delante, sin espacios) y el formulario lo usará solo. */
-const CONFIG = { whatsapp: '', instagram: 'elarcadenoelanzarote' };
+const CONFIG = { whatsapp: '34604835164', instagram: 'elarcadenoelanzarote' };
 
 (() => {
 const $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
