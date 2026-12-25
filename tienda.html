@@ -7,14 +7,14 @@
 <!-- Prototipo con precios inventados: no quitar noindex hasta tener el catálogo real -->
 <meta name="robots" content="noindex"><meta name="theme-color" content="#23531c">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/styles.css"><link rel="stylesheet" href="css/tienda.css">
+<link rel="stylesheet" href="css/styles.css"><link rel="stylesheet" href="css/tienda.css"><link rel="stylesheet" href="css/gestion.css">
 </head>
 <body class="tienda">
 <a class="skip" href="#rejilla">Saltar a los productos</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="huella" viewBox="0 0 40 40"><ellipse cx="20" cy="27" rx="9" ry="7.5"/><ellipse cx="7" cy="19" rx="3.8" ry="5"/><ellipse cx="15" cy="10" rx="4" ry="5.4"/><ellipse cx="25" cy="10" rx="4" ry="5.4"/><ellipse cx="33" cy="19" rx="3.8" ry="5"/></symbol>
 <symbol id="arquita" viewBox="0 0 64 56"><path d="M18 28V15L32 5l14 10v13z" fill="#fff"/><circle cx="32" cy="19" r="4.5" fill="#23531c"/><path d="M4 26q28 10 56 0-3 22-16 25H20Q7 48 4 26z" fill="#e8893f"/></symbol></svg>
-<p class="demo"><b>Prototipo.</b> Productos y precios de ejemplo. Aquí no se compra ni se paga nada.</p>
+<p class="demo"><b>Prototipo.</b> Productos y precios de ejemplo. No se compra ni se paga nada, y lo que escribas se queda en este navegador.</p>
 <header class="barra baja"><a class="marca" href="./" aria-label="El Arca de Noé Lanzarote, volver a la web"><img src="img/logo.jpg" width="52" height="52" alt=""><span>El Arca de Noé</span></a><a class="volver" href="./">Volver a la web</a><button class="carro-btn" id="abrir"><svg aria-hidden="true"><use href="#arquita"/></svg><span id="num">0</span></button></header>
 <main>
 <div class="cabecera"><h1>Llena la bodega</h1><p>Elige lo que necesita tu animal y recógelo en la tienda de Arrecife.</p></div>
@@ -27,14 +27,15 @@
 <p class="cuenta" id="cuenta" role="status"></p>
 <ul class="rejilla" id="rejilla"></ul>
 </main>
-<footer class="pie-t"><p>¿No ves lo que buscas? Llama al <a href="tel:+34928817895">928 81 78 95</a>.</p><p>Calle Elguinaguaria, 7, Arrecife.</p></footer>
+<footer class="pie-t"><p>¿No ves lo que buscas? Llama al <a href="tel:+34928817895">928 81 78 95</a>.</p><p>Calle Elguinaguaria, 7, Arrecife. <a href="gestion.html">Ver la gestión de clientes (demo)</a></p></footer>
 <p class="dicho" id="dicho" role="status"></p>
 
 <dialog class="ficha" id="ficha" aria-labelledby="f-nombre"><button class="x" data-cerrar>Cerrar</button><div class="f-arte" id="f-arte"></div><div class="f-txt"><h2 id="f-nombre"></h2><p id="f-texto"></p><fieldset><legend>Formato</legend><div class="chips" id="f-formatos"></div></fieldset><div class="f-fila"><div class="pasos"><button id="f-menos" aria-label="Uno menos">−</button><output id="f-cant">1</output><button id="f-suma" aria-label="Uno más">+</button></div><p class="precio" id="f-precio"></p></div><button class="btn" id="f-meter">Añadir</button><p class="mini-nota">Precio de ejemplo.</p></div></dialog>
 
 <dialog class="carro" id="carro" data-paso="carga" aria-labelledby="c-tit"><div class="c-cab"><h2 id="c-tit" tabindex="-1">Tu carga</h2><button class="x" id="cerrar" data-cerrar>Cerrar</button></div>
 <div class="p-carga"><p id="vacio" class="vacio">La bodega está vacía. Añade algo y aparecerá aquí.</p><ul id="lineas"></ul><div id="resumen"><p class="suma"><span>Total</span><strong id="total"></strong></p><button class="btn" id="seguir">Elegir recogida</button></div></div>
-<form class="p-recogida" id="pedido"><p>Calle Elguinaguaria, 7, Arrecife. En la tienda real pagarías al recoger o al hacer el pedido.</p><label>Día<select id="dia"></select></label><label>Hora<select id="hora"></select></label><button class="btn">Hacer pedido de muestra</button><button type="button" class="btn btn-linea" id="volver">Volver a la carga</button></form>
-<div class="p-listo"><p>Así vería la confirmación tu cliente. No se ha enviado ni cobrado nada.</p><div class="ticket"><p id="r-cuando"></p><ul id="r-lineas"></ul><p class="suma"><span>Total</span><strong id="r-total"></strong></p></div><button class="btn" data-cerrar>Seguir mirando</button></div></dialog>
-<script src="js/productos.js" defer></script><script src="js/tienda.js" defer></script>
+<form class="p-recogida" id="pedido"><p>Calle Elguinaguaria, 7, Arrecife. En la tienda real pagarías al recoger o al hacer el pedido.</p><label>Día<select id="dia"></select></label><label>Hora<select id="hora"></select></label><button class="btn">Seguir con tus datos</button><button type="button" class="btn btn-linea" id="volver">Volver a la carga</button></form>
+<form class="p-ficha" id="cliente"><p>Así la tienda sabe de quién es el pedido y qué le va bien a tu animal. En la demo, usa datos inventados.</p><label>Tu nombre<input name="nombre" required maxlength="80" autocomplete="off"></label><label>Tu teléfono<input name="telefono" type="tel" required maxlength="20" autocomplete="off"></label><label>¿Cómo se llama tu animal?<input name="mascota" required maxlength="40" autocomplete="off"></label><label>¿Qué es?<select name="especie"><option>Perro</option><option>Gato</option><option>Ave</option><option>Otro</option></select></label><label>Raza (opcional)<input name="raza" maxlength="60" autocomplete="off"></label><label>Alergias (opcional)<input name="alergias" maxlength="120" autocomplete="off"></label><label class="check"><input type="checkbox" required>Doy permiso para que la tienda guarde estos datos y mis compras</label><p class="error" id="e-cli" role="alert"></p><button class="btn">Hacer pedido de muestra</button><button type="button" class="btn btn-linea" id="volver2">Volver a la recogida</button></form>
+<div class="p-listo"><p>Así vería la confirmación tu cliente. No se ha enviado ni cobrado nada.</p><p id="r-ficha"></p><div class="ticket"><p id="r-cuando"></p><ul id="r-lineas"></ul><p class="suma"><span>Total</span><strong id="r-total"></strong></p></div><a class="btn" id="r-ir" href="gestion.html">Ver la ficha en la gestión</a><button class="btn btn-linea" data-cerrar>Seguir mirando</button></div></dialog>
+<script src="js/productos.js" defer></script><script src="js/fichas.js" defer></script><script src="js/tienda.js" defer></script>
 </body></html>

@@ -80,10 +80,12 @@ function mete(id, i, origen, n = 1, caja) {
 $('#lineas').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = +b.dataset.k, s = b.dataset.s, x = carga[k]; x.n = Math.min(20, x.n + +s); if (!x.n) carga.splice(k, 1); guarda(); ($(`[data-k="${k}"][data-s="${s}"]`) || $('#cerrar')).focus(); });
 
 /* Panel y pedido de muestra */
-const dC = $('#carro'), paso = p => { dC.dataset.paso = p; $('#c-tit').textContent = { carga: 'Tu carga', recogida: 'Recogida en tienda', listo: 'Pedido de muestra' }[p]; };
+const dC = $('#carro'), paso = p => { dC.dataset.paso = p; $('#c-tit').textContent = { carga: 'Tu carga', recogida: 'Recogida en tienda', ficha: 'Tu ficha', listo: 'Pedido de muestra' }[p]; };
 $('#abrir').onclick = () => { paso('carga'); dC.showModal(); };
 $('#seguir').onclick = () => { paso('recogida'); $('#dia').focus(); };
 $('#volver').onclick = () => paso('carga');
+$('#volver2').onclick = () => paso('recogida');
+$('#pedido').addEventListener('submit', e => { e.preventDefault(); paso('ficha'); $('#cliente').nombre.focus(); });
 $$('[data-cerrar]').forEach(b => b.onclick = () => b.closest('dialog').close());
 $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 /* Próximos días de apertura */
@@ -92,8 +94,13 @@ for (let i = 1, n = 0; n < 5; i++) { const d = new Date(hoy); d.setDate(hoy.getD
 $('#dia').innerHTML = ops;
 const horas = () => $('#hora').innerHTML = ['Por la mañana, de 9:00 a 14:00', ...($('#dia').selectedOptions[0].dataset.s === '1' ? [] : ['Por la tarde, de 14:00 a 20:30'])].map(h => `<option>${h}</option>`).join('');
 $('#dia').onchange = horas; horas();
-$('#pedido').addEventListener('submit', e => {
+$('#cliente').addEventListener('submit', e => {
   e.preventDefault();
+  const d = Object.fromEntries([...new FormData(e.target)].map(([k, v]) => [k, v.trim()]));
+  $('#e-cli').textContent = !d.nombre || !d.mascota ? 'Escribe tu nombre y el de tu animal.' : Fichas.tel(d.telefono).length !== 9 ? 'El teléfono tiene que llevar 9 cifras.' : '';
+  if ($('#e-cli').textContent) return;
+  const r = Fichas.pedido({ ...d, lineas: carga.map(x => ({ ...Fichas.linea(x.id, x.i, x.n) })), recogida: `${$('#dia').value}. ${$('#hora').value}` });
+  $('#r-ficha').textContent = `La compra de ${d.mascota} ya está en su ficha.`; $('#r-ir').href = `gestion.html?cliente=${encodeURIComponent(r.cliente)}`; e.target.reset();
   $('#r-lineas').innerHTML = carga.map(x => { const d = dato(x); return `<li><span>${x.n} × ${d.p.nombre}, ${d.n}</span><b>${euro(d.e * x.n)}</b></li>`; }).join('');
   $('#r-total').textContent = $('#total').textContent; $('#r-cuando').textContent = `${$('#dia').value}. ${$('#hora').value}.`;
   carga = []; guarda(); paso('listo'); $('#c-tit').focus();
